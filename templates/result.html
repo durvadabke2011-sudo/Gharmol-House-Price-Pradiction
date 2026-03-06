@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Result – GharMol{% endblock %}
+
+{% block extra_head %}
+<style>
+  .result-hero{background:linear-gradient(135deg,#0A1931 0%,#1a3a6b 100%);
+               padding:4rem 0 3rem;color:#fff}
+  .price-card{background:#fff;border-radius:20px;
+              box-shadow:0 20px 60px rgba(0,0,0,.25);
+              padding:2.5rem 3rem;display:inline-block;max-width:520px;width:100%}
+  .price-main{font-size:2.6rem;font-weight:900;color:#FF671F;line-height:1.1}
+  .price-sub{font-size:1rem;color:#6c757d;font-weight:500}
+  .detail-chip{background:#f4f6fb;border-radius:8px;padding:.5rem 1rem;
+               font-size:.85rem;display:inline-flex;align-items:center;gap:.4rem}
+  .range-bar{height:8px;border-radius:4px;background:#e9ecef;overflow:hidden}
+  .range-fill{height:100%;border-radius:4px;
+              background:linear-gradient(90deg,#046A38,#FF671F)}
+  .action-card{border:2px solid #f0f0f0;border-radius:14px;padding:1.2rem;
+               text-align:center;transition:all .2s;cursor:pointer}
+  .action-card:hover{border-color:#FF671F;transform:translateY(-3px)}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero with result -->
+<div class="result-hero">
+  <div class="container text-center">
+    <div class="mb-3">
+      <span class="badge" style="background:rgba(255,103,31,.2);color:#FF671F;
+            font-size:.9rem;padding:.5rem 1.2rem;border-radius:30px">
+        <i class="bi bi-check-circle-fill me-1"></i>Prediction Complete
+      </span>
+    </div>
+    <h2 class="mb-4 fw-700" style="color:rgba(255,255,255,.9)">
+      Estimated Property Value
+    </h2>
+
+    <div class="d-flex justify-content-center">
+      <div class="price-card text-start">
+        <div class="text-muted small mb-1">
+          <i class="bi bi-robot me-1"></i>Predicted by {{ best_model }}
+        </div>
+        <div class="price-main">
+          ₹ {{ format_inr(price) }}
+        </div>
+        {% if price >= 10000000 %}
+        <div class="price-sub">
+          ≈ {{ "%.2f"|format(price/10000000) }} Crore
+        </div>
+        {% elif price >= 100000 %}
+        <div class="price-sub">
+          ≈ {{ "%.2f"|format(price/100000) }} Lakh
+        </div>
+        {% endif %}
+
+        <hr/>
+
+        <!-- Price range -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Min estimate</span>
+            <span>Max estimate</span>
+          </div>
+          <div class="range-bar">
+            <div class="range-fill" style="width:70%"></div>
+          </div>
+          <div class="d-flex justify-content-between small mt-1">
+            <span class="text-success fw-600">₹ {{ format_inr(price * 0.88) }}</span>
+            <span class="text-danger fw-600">₹ {{ format_inr(price * 1.12) }}</span>
+          </div>
+        </div>
+
+        <a href="/emi?amount={{ price|int }}" class="btn btn-india w-100">
+          <i class="bi bi-calculator me-1"></i>Calculate EMI for this property
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Details -->
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+
+      <!-- Property summary -->
+      <div class="card mb-4">
+        <div class="card-header" style="background:#0A1931;color:#fff">
+          <i class="bi bi-house-door-fill me-2" style="color:#FF671F"></i>Property Summary
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            {% set details = [
+              ('bi-arrows-angle-expand','#FF671F','Area',area|string + ' sq ft'),
+              ('bi-door-closed','#046A38','Bedrooms',beds|string + ' BHK'),
+              ('bi-droplet-fill','#06038D','Bathrooms',baths|string),
+              ('bi-geo-alt-fill','#FF671F','Location',location),
+              ('bi-car-front-fill','#046A38','Parking',parking|string + ' Spot(s)'),
+              ('bi-house-gear','#06038D','Furnishing',furnishing),
+              ('bi-building','#D4A017','Property Type',prop_type),
+              ('bi-cash-stack','#FF671F','Price/sq ft','₹ ' + format_inr((price/area)|int)),
+            ] %}
+            {% for icon,color,label,value in details %}
+            <div class="col-md-3 col-6">
+              <div class="detail-chip">
+                <i class="bi {{ icon }} detail-icon" data-color="{{ color }}"></i>
+                <div>
+                  <div style="font-size:.7rem;color:#aaa">{{ label }}</div>
+                  <strong style="font-size:.88rem">{{ value }}</strong>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Price breakdown -->
+      <div class="card mb-4">
+        <div class="card-header" style="background:#0A1931;color:#fff">
+          <i class="bi bi-pie-chart-fill me-2" style="color:#FF671F"></i>Price Breakdown
+        </div>
+        <div class="card-body">
+          <div class="row g-3 text-center">
+            {% set stamp = price * 0.06 %}
+            {% set reg   = price * 0.01 %}
+            {% set total = price + stamp + reg %}
+            <div class="col-md-4">
+              <div class="p-3 rounded" style="background:#fff8f4">
+                <div class="small text-muted">Base Price</div>
+                <strong style="color:#FF671F">₹ {{ format_inr(price) }}</strong>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="p-3 rounded" style="background:#f4fff8">
+                <div class="small text-muted">Stamp Duty (~6%)</div>
+                <strong style="color:#046A38">₹ {{ format_inr(stamp) }}</strong>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="p-3 rounded" style="background:#f4f6ff">
+                <div class="small text-muted">Registration (~1%)</div>
+                <strong style="color:#06038D">₹ {{ format_inr(reg) }}</strong>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 p-3 rounded text-center" style="background:#0A1931">
+            <div class="text-white-50 small">Total Cost (incl. Stamp Duty &amp; Registration)</div>
+            <strong style="color:#FF671F;font-size:1.4rem">₹ {{ format_inr(total) }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next actions -->
+      <div class="row g-3">
+        <div class="col-md-4">
+          <a href="/predict" class="text-decoration-none">
+            <div class="action-card">
+              <i class="bi bi-search" style="font-size:1.8rem;color:#FF671F"></i>
+              <div class="mt-2 fw-600">New Prediction</div>
+              <div class="small text-muted">Try another property</div>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4">
+          <a href="/emi?amount={{ price|int }}" class="text-decoration-none">
+            <div class="action-card">
+              <i class="bi bi-calculator" style="font-size:1.8rem;color:#046A38"></i>
+              <div class="mt-2 fw-600">EMI Calculator</div>
+              <div class="small text-muted">Plan your home loan</div>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4">
+          <a href="/history" class="text-decoration-none">
+            <div class="action-card">
+              <i class="bi bi-clock-history" style="font-size:1.8rem;color:#06038D"></i>
+              <div class="mt-2 fw-600">View History</div>
+              <div class="small text-muted">All predictions</div>
+            </div>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.detail-icon').forEach(function(el) {
+    el.style.color = el.getAttribute('data-color');
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,697 @@
+{% extends "base.html" %}
+{% block title %}Predict Price – GharMol{% endblock %}
+
+{% block extra_head %}
+<style>
+  .predict-hero{background:linear-gradient(135deg,#0A1931,#1a3a6b);
+                padding:2.5rem 0 2rem;color:#fff}
+  .section-card{border-radius:14px;border:none;box-shadow:0 4px 16px rgba(0,0,0,.07);
+                margin-bottom:1.2rem}
+  .section-card .card-header{border-radius:14px 14px 0 0!important;
+     background:linear-gradient(90deg,#0A1931,#1e3e70);color:#fff;
+     font-weight:700;font-size:.92rem;padding:.75rem 1.2rem}
+  .section-card .card-header i{color:#FF671F}
+  .field-group{background:#fafbff;border-radius:10px;padding:1rem;margin-bottom:.5rem}
+  .price-preview{background:linear-gradient(135deg,#FF671F,#e85d00);
+                 color:#fff;border-radius:14px;padding:1.5rem;
+                 position:sticky;top:90px;z-index:10}
+  .prev-val{font-size:1.9rem;font-weight:900;line-height:1}
+  .prev-label{font-size:.78rem;opacity:.8;text-transform:uppercase;letter-spacing:.5px}
+  .slider-val{display:inline-block;background:#FF671F;color:#fff;
+              border-radius:20px;padding:.1rem .6rem;font-size:.82rem;font-weight:700;min-width:60px;text-align:center}
+  .range-thumb{accent-color:#FF671F}
+  .tip-chip{background:#fff3ed;border:1px solid #ffd5be;border-radius:8px;
+            padding:.35rem .7rem;font-size:.78rem;color:#c44d00;display:inline-block}
+  .req{color:#FF671F;font-size:.7rem;vertical-align:middle}
+  .form-label{font-weight:600;font-size:.88rem;margin-bottom:.3rem}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<div class="predict-hero">
+  <div class="container">
+    <div class="d-flex flex-wrap align-items-center gap-3 justify-content-between">
+      <div>
+        <h2 class="fw-800 mb-1">
+          <i class="bi bi-search me-2" style="color:#FF671F"></i>House Price Predictor
+        </h2>
+        <p class="mb-0" style="color:rgba(255,255,255,.75)">
+          Fill all details for the most accurate ₹ INR estimate
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/dashboard" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-bar-chart me-1"></i>Dashboard
+        </a>
+        <a href="/history" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-clock-history me-1"></i>History
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container my-4">
+  <div class="row g-4">
+
+    <!-- ══ LEFT: Form ══ -->
+    <div class="col-lg-8">
+      <form method="POST" action="/predict" id="predictForm">
+
+        <!-- ① Basic Info -->
+        <div class="card section-card">
+          <div class="card-header">
+            <i class="bi bi-house-door-fill me-2"></i>Basic Property Information
+          </div>
+          <div class="card-body p-3">
+            <div class="row g-3">
+
+              <!-- Area -->
+              <div class="col-md-6">
+                <label class="form-label">Built-up Area (sq ft) <span class="req">★ Required</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-arrows-angle-expand" style="color:#FF671F"></i></span>
+                  <input type="number" class="form-control" name="area_sqft" id="areaInput"
+                         placeholder="e.g. 1200" min="100" max="20000" required
+                         value="{{ request.form.get('area_sqft','') }}"/>
+                  <span class="input-group-text bg-light text-muted">sqft</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <span class="form-text">100 – 20,000 sq ft</span>
+                  <span class="form-text" id="sqmText"></span>
+                </div>
+              </div>
+
+              <!-- Property Type -->
+              <div class="col-md-6">
+                <label class="form-label">Property Type <span class="req">★ Required</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-building" style="color:#FF671F"></i></span>
+                  <select class="form-select" name="property_type" id="propTypeSelect">
+                    {% for p in property_types %}
+                    <option value="{{ p }}" {% if request.form.get('property_type')==p %}selected{% endif %}>
+                      {{ p }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-text">Apartment / Villa / Independent House</div>
+              </div>
+
+              <!-- Bedrooms -->
+              <div class="col-md-4">
+                <label class="form-label">Bedrooms <span class="req">★</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-door-closed" style="color:#046A38"></i></span>
+                  <select class="form-select" name="bedrooms" id="bedroomSelect">
+                    {% for n in range(1,7) %}
+                    <option value="{{ n }}" {% if request.form.get('bedrooms')==n|string %}selected{% endif %}>
+                      {{ n }} BHK
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Bathrooms -->
+              <div class="col-md-4">
+                <label class="form-label">Bathrooms <span class="req">★</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-droplet" style="color:#06038D"></i></span>
+                  <select class="form-select" name="bathrooms">
+                    {% for n in range(1,6) %}
+                    <option value="{{ n }}" {% if request.form.get('bathrooms')==n|string %}selected{% endif %}>
+                      {{ n }} Bath{{ 's' if n > 1 else '' }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Parking -->
+              <div class="col-md-4">
+                <label class="form-label">Parking Spots</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-car-front" style="color:#D4A017"></i></span>
+                  <select class="form-select" name="parking" id="parkingSelect">
+                    <option value="0">No Parking</option>
+                    <option value="1" selected>1 Covered</option>
+                    <option value="2">2 Spots</option>
+                    <option value="3">3+ Spots</option>
+                  </select>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ② Location -->
+        <div class="card section-card">
+          <div class="card-header">
+            <i class="bi bi-geo-alt-fill me-2"></i>Location Details
+          </div>
+          <div class="card-body p-3">
+            <div class="row g-3">
+
+              <!-- Location: dropdown + manual type option -->
+              <div class="col-md-8">
+                <label class="form-label">Area / Locality <span class="req">★ Required</span></label>
+
+                <!-- Mode toggle -->
+                <div class="btn-group w-100 mb-2" id="locModeBtns">
+                  <button type="button" id="btnUseList" class="btn btn-sm btn-india"
+                          style="border-radius:8px 0 0 8px;font-size:.82rem">
+                    <i class="bi bi-list-ul me-1"></i>Choose from list
+                  </button>
+                  <button type="button" id="btnUseCustom" class="btn btn-sm btn-outline-secondary"
+                          style="border-radius:0 8px 8px 0;font-size:.82rem">
+                    <i class="bi bi-pencil me-1"></i>Type manually
+                  </button>
+                </div>
+
+                <!-- Dropdown mode -->
+                <div id="locDropdownWrap">
+                  <div class="input-group">
+                    <span class="input-group-text bg-light">
+                      <i class="bi bi-geo-alt-fill" style="color:#FF671F"></i>
+                    </span>
+                    <select class="form-select" id="locationSelect">
+                      <option value="">— Select Locality —</option>
+                      {% set cities = {
+                        'Mumbai':['Andheri East','Andheri West','Bandra West','Borivali West','Goregaon West','Juhu','Malad West','Mumbai Powai','Mulund','Kandivali West'],
+                        'Delhi NCR':['Delhi Dwarka','Delhi Janakpuri','Delhi Rohini','Delhi Saket','Delhi Vasant Kunj','Gurgaon DLF City','Gurgaon Sector 56','Gurgaon Sohna Road','Noida Sector 137','Noida Sector 18','Noida Sector 62'],
+                        'Bangalore':['Bangalore Electronic City','Bangalore HSR Layout','Bangalore Indiranagar','Bangalore Koramangala','Bangalore Marathahalli','Bangalore Sarjapur','Bangalore Whitefield'],
+                        'Pune':['Hinjewadi','Pune Baner','Pune Hadapsar','Pune Kharadi','Pune Kothrud','Pune Viman Nagar','Pune Wakad'],
+                        'Hyderabad':['Hyderabad Gachibowli','Hyderabad HITEC City','Hyderabad Kondapur','Hyderabad Madhapur','Hyderabad Miyapur'],
+                        'Chennai':['Chennai Anna Nagar','Chennai OMR','Chennai Sholinganallur','Chennai Tambaram','Chennai Velachery'],
+                        'Thane / Navi Mumbai':['Navi Mumbai','Thane'],
+                        'Kolkata':['Kolkata Rajarhat','Kolkata Salt Lake'],
+                        'Ahmedabad':['Ahmedabad Bodakdev','Ahmedabad Satellite'],
+                      } %}
+                      {% for city, areas in cities.items() %}
+                      <optgroup label="📍 {{ city }}">
+                        {% for area in areas %}
+                        <option value="{{ area }}"
+                          {% if request.form.get('location')==area %}selected{% endif %}>
+                          {{ area }}
+                        </option>
+                        {% endfor %}
+                      </optgroup>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-text">Can't find your area?
+                    <a href="#" id="switchToCustomLink" style="color:#FF671F">Type it manually →</a>
+                  </div>
+                </div>
+
+                <!-- Manual type mode (hidden by default) -->
+                <div id="locCustomWrap" style="display:none">
+                  <div class="input-group">
+                    <span class="input-group-text bg-light">
+                      <i class="bi bi-pencil-fill" style="color:#FF671F"></i>
+                    </span>
+                    <input type="text" class="form-control" id="locationCustom"
+                           placeholder="e.g. Wakad Pune, Kharghar, Raj Nagar Extension..."
+                           autocomplete="off"/>
+                  </div>
+                  <div class="form-text" style="color:#856404">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Custom areas use our city price index. Add to Admin panel for exact ML prediction.
+                  </div>
+                </div>
+
+                <!-- Single hidden field submitted to server -->
+                <input type="hidden" name="location" id="locationHidden"
+                       value="{{ request.form.get('location','') }}" required/>
+              </div>
+
+              <!-- Facing direction -->
+              <div class="col-md-4">
+                <label class="form-label">Flat / Plot Facing</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-compass" style="color:#046A38"></i></span>
+                  <select class="form-select" name="facing">
+                    {% for d in ['East','West','North','South','North-East','North-West','South-East','South-West'] %}
+                    <option value="{{ d }}">{{ d }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="form-text">East/North-East fetch premium</div>
+              </div>
+
+              <!-- Society name -->
+              <div class="col-12">
+                <label class="form-label">Society / Project Name <span class="text-muted">(optional)</span></label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light"><i class="bi bi-building-check" style="color:#06038D"></i></span>
+                  <input type="text" class="form-control" name="society_name"
+                         placeholder="e.g. Lodha Palava, Prestige Lakeside Habitat"
+                         value="{{ request.form.get('society_name','') }}"/>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ③ Furnishing & Condition -->
+        <div class="card section-card">
+          <div class="card-header">
+            <i class="bi bi-house-gear me-2"></i>Furnishing &amp; Condition
+          </div>
+          <div class="card-body p-3">
+            <div class="row g-3">
+
+              <!-- Furnishing -->
+              <div class="col-md-6">
+                <label class="form-label">Furnishing Status</label>
+                <div class="row g-2" id="furnishingRadios">
+                  {% for f, icon, desc in [
+                    ('Unfurnished','bi-house','No fixtures included'),
+                    ('Semi-Furnished','bi-house-gear','Basic fixtures & fittings'),
+                    ('Fully Furnished','bi-house-heart','All furniture & appliances'),
+                  ] %}
+                  <div class="col-12">
+                    <label class="d-flex align-items-center gap-2 p-2 rounded border"
+                           style="cursor:pointer;background:#fafbff"
+                           id="fLabel_{{ loop.index }}">
+                      <input type="radio" name="furnishing" value="{{ f }}"
+                             id="fRadio_{{ loop.index }}"
+                             class="furnishing-radio"
+                             {% if loop.first %}checked{% endif %}/>
+                      <i class="bi {{ icon }}" style="color:#FF671F"></i>
+                      <div>
+                        <div style="font-size:.85rem;font-weight:600">{{ f }}</div>
+                        <div style="font-size:.72rem;color:#888">{{ desc }}</div>
+                      </div>
+                    </label>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <!-- Property Age + Floor -->
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label">Property Age (years)</label>
+                  <div class="d-flex align-items-center gap-3">
+                    <input type="range" class="form-range range-thumb flex-grow-1"
+                           name="age_years" id="ageSlider" min="0" max="30" value="0"
+                           oninput="document.getElementById('ageVal').textContent=this.value==0?'New':this.value+'yr'"/>
+                    <span class="slider-val" id="ageVal">New</span>
+                  </div>
+                  <div class="d-flex justify-content-between" style="font-size:.72rem;color:#aaa">
+                    <span>New / Under Construction</span><span>30 yrs</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="form-label">Floor Number</label>
+                  <div class="d-flex align-items-center gap-3">
+                    <input type="range" class="form-range range-thumb flex-grow-1"
+                           name="floor_number" id="floorSlider" min="0" max="40" value="0"
+                           oninput="document.getElementById('floorVal').textContent=this.value==0?'Ground':this.value"/>
+                    <span class="slider-val" id="floorVal">G</span>
+                  </div>
+                  <div class="d-flex justify-content-between" style="font-size:.72rem;color:#aaa">
+                    <span>Ground / Basement</span><span>40th+</span>
+                  </div>
+                </div>
+
+                <!-- Quick tips -->
+                <div class="mt-3 d-flex flex-wrap gap-1">
+                  <span class="tip-chip"><i class="bi bi-info-circle me-1"></i>Mid-floors (5–15) preferred</span>
+                  <span class="tip-chip">New builds earn ~10% premium</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ④ Amenities -->
+        <div class="card section-card">
+          <div class="card-header">
+            <i class="bi bi-stars me-2"></i>Amenities &amp; Features
+            <span class="badge bg-secondary ms-2" style="font-size:.7rem">Informational</span>
+          </div>
+          <div class="card-body p-3">
+            <p class="text-muted small mb-2">Select available amenities (used for display on result page)</p>
+            <div class="row g-2" id="amenitiesChecks">
+              {% set amenities = [
+                ('Swimming Pool','bi-water','pool'),
+                ('Gym / Fitness','bi-bicycle','gym'),
+                ('24×7 Security','bi-shield-check','security'),
+                ('Power Backup','bi-lightning-charge','power'),
+                ('Club House','bi-people','club'),
+                ('Children Play Area','bi-emoji-smile','play'),
+                ('Lift / Elevator','bi-arrow-up-square','lift'),
+                ('Garden / Park','bi-tree','garden'),
+                ('Visitor Parking','bi-car-front','vpark'),
+                ('CCTV Surveillance','bi-camera-video','cctv'),
+                ('Intercom','bi-telephone','intercom'),
+                ('Gas Pipeline','bi-fire','gas'),
+              ] %}
+              {% for label, icon, key in amenities %}
+              <div class="col-6 col-md-4 col-lg-3">
+                <label class="d-flex align-items-center gap-2 p-2 rounded border amenity-chip"
+                       style="cursor:pointer;font-size:.8rem;background:#fafbff">
+                  <input type="checkbox" name="amenity_{{ key }}" value="1" class="amenity-cb"/>
+                  <i class="bi {{ icon }}" style="color:#FF671F"></i>
+                  {{ label }}
+                </label>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- ⑤ Budget Guide -->
+        <div class="card section-card border-0" style="background:linear-gradient(135deg,#f8f9ff,#fff3ed)">
+          <div class="card-body p-3">
+            <div class="row align-items-center g-3">
+              <div class="col-md-6">
+                <h6 class="fw-700 mb-2" style="color:#FF671F">
+                  <i class="bi bi-lightbulb me-1"></i>Tips for Accurate Prediction
+                </h6>
+                <ul class="mb-0 small text-muted ps-3">
+                  <li>Use carpet / built-up area in sq ft (not plot area)</li>
+                  <li>Premium locations like Bandra &amp; DLF City fetch 2–3× more</li>
+                  <li>Fully Furnished adds 20–35% over Unfurnished</li>
+                  <li>Villas are priced ~5× higher than similar Apartments</li>
+                  <li>East / North-East facing attracts Vastu premium</li>
+                </ul>
+              </div>
+              <div class="col-md-6">
+                <h6 class="fw-700 mb-2" style="color:#046A38">
+                  <i class="bi bi-bar-chart me-1"></i>Our Dataset
+                </h6>
+                <ul class="mb-0 small text-muted ps-3">
+                  <li>164 verified Indian property listings</li>
+                  <li>40 locations across 9 metro cities</li>
+                  <li>Price range: ₹14L – ₹12Cr</li>
+                  <li>Best model: Gradient Boosting (R² 94.3%)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-india btn-lg w-100 mt-1" id="submitBtn">
+          <i class="bi bi-currency-rupee me-1"></i>
+          <span id="btnText">Get Estimated Price in ₹ INR</span>
+        </button>
+
+      </form>
+    </div>
+
+    <!-- ══ RIGHT: Sticky preview ══ -->
+    <div class="col-lg-4">
+
+      <!-- Live preview card -->
+      <div class="price-preview mb-3">
+        <div class="prev-label">Live Estimate Preview</div>
+        <div class="prev-val mt-2" id="previewPrice">Fill form →</div>
+        <div id="previewLakh" style="font-size:.85rem;opacity:.8;margin-top:.2rem"></div>
+        <hr style="border-color:rgba(255,255,255,.3);margin:.8rem 0"/>
+        <div class="row g-2 text-center" style="font-size:.78rem">
+          <div class="col-4">
+            <div style="opacity:.7">Min Est.</div>
+            <strong id="prevMin">—</strong>
+          </div>
+          <div class="col-4">
+            <div style="opacity:.7">Likely</div>
+            <strong id="prevMid">—</strong>
+          </div>
+          <div class="col-4">
+            <div style="opacity:.7">Max Est.</div>
+            <strong id="prevMax">—</strong>
+          </div>
+        </div>
+        <div class="mt-2 small" style="opacity:.6">
+          <i class="bi bi-info-circle me-1"></i>Submit form for exact ML prediction
+        </div>
+      </div>
+
+      <!-- City avg prices reference -->
+      <div class="card shadow-sm mb-3">
+        <div class="card-header" style="background:#0A1931;color:#fff;font-size:.85rem">
+          <i class="bi bi-geo-alt-fill me-1" style="color:#FF671F"></i>City Avg Prices (₹L)
+        </div>
+        <div class="card-body p-2">
+          {% set city_refs = [
+            ('Mumbai/Bandra','100–550L'),('Gurgaon','55–120L'),('Delhi','35–80L'),
+            ('Bangalore','25–70L'),('Hyderabad','22–65L'),('Pune','18–50L'),
+            ('Chennai','15–45L'),('Kolkata','16–40L'),('Ahmedabad','14–35L'),
+          ] %}
+          {% for city, rng in city_refs %}
+          <div class="d-flex justify-content-between py-1 border-bottom"
+               style="font-size:.8rem">
+            <span class="text-muted">{{ city }}</span>
+            <strong style="color:#FF671F">{{ rng }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Price benchmark -->
+      <div class="card shadow-sm mb-3">
+        <div class="card-header" style="background:#046A38;color:#fff;font-size:.85rem">
+          <i class="bi bi-house me-1"></i>Furnishing Premium
+        </div>
+        <div class="card-body p-2">
+          {% for f, badge, pct in [
+            ('Fully Furnished','success','+25–35%'),
+            ('Semi-Furnished','warning','+10–15%'),
+            ('Unfurnished','secondary','Baseline'),
+          ] %}
+          <div class="d-flex justify-content-between align-items-center py-1 border-bottom"
+               style="font-size:.8rem">
+            <span>{{ f }}</span>
+            <span class="badge bg-{{ badge }}">{{ pct }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Property type benchmark -->
+      <div class="card shadow-sm">
+        <div class="card-header" style="background:#06038D;color:#fff;font-size:.85rem">
+          <i class="bi bi-building me-1"></i>Property Type Avg
+        </div>
+        <div class="card-body p-2">
+          {% for t, avg in [('Apartment','₹67L'),('Independent House','₹1.4Cr'),('Villa','₹3.6Cr')] %}
+          <div class="d-flex justify-content-between py-1 border-bottom"
+               style="font-size:.8rem">
+            <span class="text-muted">{{ t }}</span>
+            <strong style="color:#06038D">{{ avg }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Format INR ────────────────────────────────
+function fmtINR(n){
+  if(!n||isNaN(n)) return '—';
+  n=Math.round(n);
+  let s=n.toString(), last3=s.slice(-3), rest=s.slice(0,-3), parts=[];
+  while(rest.length>2){parts.unshift(rest.slice(-2));rest=rest.slice(0,-2);}
+  if(rest) parts.unshift(rest);
+  return '₹ '+(parts.length?parts.join(',')+',':'')+last3;
+}
+function labelINR(n){
+  if(n>=1e7) return `(${(n/1e7).toFixed(2)} Crore)`;
+  if(n>=1e5) return `(${(n/1e5).toFixed(2)} Lakh)`;
+  return '';
+}
+
+// ── Rough heuristic estimate (client-side only) ─
+const BASE_CITY = {
+  'Bandra West':65000,'Juhu':55000,'Mumbai Powai':42000,'Andheri West':38000,
+  'Andheri East':35000,'Malad':30000,'Goregaon':28000,'Borivali':25000,
+  'Gurgaon DLF City':45000,'Gurgaon Sector 56':42000,'Gurgaon Sohna Road':38000,
+  'Delhi Rohini':32000,'Delhi Dwarka':30000,'Delhi Janakpuri':28000,
+  'Noida Sector 18':28000,'Noida Sector 62':26000,'Noida Sector 137':24000,
+  'Bangalore Koramangala':40000,'Bangalore HSR Layout':36000,
+  'Bangalore Sarjapur':32000,'Bangalore Whitefield':30000,
+  'Bangalore Electronic City':22000,'Hyderabad HITEC City':35000,
+  'Hyderabad Gachibowli':32000,'Hyderabad Madhapur':28000,
+  'Hyderabad Kondapur':25000,'Chennai Anna Nagar':32000,
+  'Chennai OMR':28000,'Chennai Sholinganallur':25000,'Chennai Tambaram':20000,
+  'Pune Baner':28000,'Pune Kothrud':26000,'Pune Wakad':24000,
+  'Hinjewadi':22000,'Thane':24000,'Navi Mumbai':22000,
+  'Kolkata Salt Lake':22000,'Kolkata Rajarhat':18000,
+  'Ahmedabad Bodakdev':18000,'Ahmedabad Satellite':16000,
+};
+const PROP_MULT = {'Apartment':1.0,'Independent House':1.6,'Villa':3.8};
+const FURN_MULT = {'Unfurnished':1.0,'Semi-Furnished':1.12,'Fully Furnished':1.28};
+
+// ── Location toggle logic ─────────────────────
+var locMode = 'list'; // 'list' or 'custom'
+
+function activateListMode() {
+  locMode = 'list';
+  document.getElementById('locDropdownWrap').style.display = 'block';
+  document.getElementById('locCustomWrap').style.display   = 'none';
+  document.getElementById('btnUseList').className   = 'btn btn-sm btn-india';
+  document.getElementById('btnUseCustom').className = 'btn btn-sm btn-outline-secondary';
+  document.getElementById('btnUseList').style.borderRadius   = '8px 0 0 8px';
+  document.getElementById('btnUseCustom').style.borderRadius = '0 8px 8px 0';
+  syncHidden();
+}
+
+function activateCustomMode() {
+  locMode = 'custom';
+  document.getElementById('locDropdownWrap').style.display = 'none';
+  document.getElementById('locCustomWrap').style.display   = 'block';
+  document.getElementById('btnUseCustom').className = 'btn btn-sm btn-india';
+  document.getElementById('btnUseList').className   = 'btn btn-sm btn-outline-secondary';
+  document.getElementById('btnUseList').style.borderRadius   = '8px 0 0 8px';
+  document.getElementById('btnUseCustom').style.borderRadius = '0 8px 8px 0';
+  document.getElementById('locationCustom').focus();
+  syncHidden();
+}
+
+function syncHidden() {
+  var val = locMode === 'list'
+    ? document.getElementById('locationSelect').value
+    : document.getElementById('locationCustom').value.trim();
+  document.getElementById('locationHidden').value = val;
+  roughEstimate();
+}
+
+document.getElementById('btnUseList').addEventListener('click', activateListMode);
+document.getElementById('btnUseCustom').addEventListener('click', activateCustomMode);
+document.getElementById('switchToCustomLink').addEventListener('click', function(e){
+  e.preventDefault(); activateCustomMode();
+});
+document.getElementById('locationSelect').addEventListener('change', syncHidden);
+document.getElementById('locationCustom').addEventListener('input', syncHidden);
+
+// On page load: if a saved value isn't in the dropdown, switch to custom mode
+(function(){
+  var saved = document.getElementById('locationHidden').value;
+  if (!saved) return;
+  var opts = Array.from(document.getElementById('locationSelect').options).map(o=>o.value);
+  if (opts.includes(saved)) {
+    document.getElementById('locationSelect').value = saved;
+    activateListMode();
+  } else {
+    document.getElementById('locationCustom').value = saved;
+    activateCustomMode();
+  }
+})();
+
+// ── City price index (price per sq ft) ────────
+const CITY_PPSF = {
+  // Key word → ppsf (used for partial matching on custom locations)
+  'bandra':68000,'juhu':58000,'powai':42000,'andheri':36000,
+  'malad':28000,'goregaon':27000,'borivali':24000,'thane':17000,'navi mumbai':15000,
+  'vasant kunj':34000,'saket':32000,'dlf':46000,'gurgaon':42000,
+  'dwarka':20000,'rohini':18000,'janakpuri':19000,
+  'noida sector 18':13000,'noida sector 62':11000,'noida':10000,
+  'koramangala':44000,'indiranagar':40000,'hsr':36000,'whitefield':30000,
+  'sarjapur':26000,'electronic city':19000,'marathahalli':28000,'bangalore':30000,
+  'viman nagar':30000,'kharadi':27000,'baner':29000,'wakad':27000,
+  'kothrud':28000,'hinjewadi':23000,'hadapsar':22000,'pune':26000,
+  'gachibowli':34000,'hitec':36000,'madhapur':30000,'kondapur':28000,
+  'miyapur':19000,'hyderabad':26000,
+  'anna nagar':33000,'velachery':23000,'omr':25000,'sholinganallur':24000,
+  'tambaram':19000,'chennai':26000,
+  'salt lake':22000,'rajarhat':17000,'kolkata':19000,
+  'satellite':19000,'bodakdev':21000,'ahmedabad':17000,
+};
+
+function getPPSF(loc) {
+  if (!loc) return 22000;
+  if (BASE_CITY[loc]) return BASE_CITY[loc];
+  var l = loc.toLowerCase();
+  for (var k in CITY_PPSF) { if (l.includes(k)) return CITY_PPSF[k]; }
+  return 22000; // national fallback
+}
+
+function roughEstimate(){
+  const area  = parseFloat(document.getElementById('areaInput').value)||0;
+  const loc   = document.getElementById('locationHidden').value;
+  const ptype = document.getElementById('propTypeSelect').value;
+  const park  = parseInt(document.getElementById('parkingSelect').value)||0;
+  const frad  = document.querySelector('input[name="furnishing"]:checked');
+  const furn  = frad ? frad.value : 'Semi-Furnished';
+
+  if(!area || !loc) {
+    document.getElementById('previewPrice').textContent='Fill required fields';
+    ['previewLakh','prevMin','prevMid','prevMax'].forEach(id=>document.getElementById(id).textContent='');
+    return;
+  }
+  const ppsf = getPPSF(loc);
+  let est = area * ppsf * (PROP_MULT[ptype]||1.0) * (FURN_MULT[furn]||1.0);
+  est += park * 200000;
+  document.getElementById('previewPrice').textContent=fmtINR(est);
+  document.getElementById('previewLakh').textContent=labelINR(est);
+  document.getElementById('prevMin').textContent=fmtINR(est*0.88);
+  document.getElementById('prevMid').textContent=fmtINR(est);
+  document.getElementById('prevMax').textContent=fmtINR(est*1.12);
+}
+
+// ── Live update triggers ──────────────────────
+['areaInput','propTypeSelect','parkingSelect'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', roughEstimate);
+  document.getElementById(id).addEventListener('input', roughEstimate);
+});
+document.querySelectorAll('.furnishing-radio').forEach(r=>{
+  r.addEventListener('change', roughEstimate);
+});
+
+// ── Area → sqm conversion ─────────────────────
+document.getElementById('areaInput').addEventListener('input', function(){
+  const sqm = (parseFloat(this.value)||0) * 0.0929;
+  document.getElementById('sqmText').textContent = sqm ? `≈ ${sqm.toFixed(1)} m²` : '';
+  roughEstimate();
+});
+
+// ── Amenity chip highlight ────────────────────
+document.querySelectorAll('.amenity-cb').forEach(cb=>{
+  cb.addEventListener('change', function(){
+    this.closest('label').style.background = this.checked ? '#fff3ed' : '#fafbff';
+    this.closest('label').style.borderColor = this.checked ? '#FF671F' : '';
+  });
+});
+
+// ── Furnishing radio highlight ────────────────
+document.querySelectorAll('.furnishing-radio').forEach(r=>{
+  r.addEventListener('change', function(){
+    document.querySelectorAll('.furnishing-radio').forEach(x=>{
+      x.closest('label').style.background='#fafbff';
+      x.closest('label').style.borderColor='';
+    });
+    this.closest('label').style.background='#fff3ed';
+    this.closest('label').style.borderColor='#FF671F';
+  });
+  // init highlight
+  if(r.checked){
+    r.closest('label').style.background='#fff3ed';
+    r.closest('label').style.borderColor='#FF671F';
+  }
+});
+
+// ── Form submit loader ────────────────────────
+document.getElementById('predictForm').addEventListener('submit', function(){
+  document.getElementById('btnText').textContent='Analysing with ML model…';
+  document.getElementById('submitBtn').disabled=true;
+});
+
+// ── Init ──────────────────────────────────────
+roughEstimate();
+</script>
+{% endblock %}

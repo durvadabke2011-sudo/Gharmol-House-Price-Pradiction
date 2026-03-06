@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login – GharMol</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="/static/css/style.css" rel="stylesheet"/>
+  <style>
+    body {
+      background: linear-gradient(135deg, #0A1931 0%, #1a3a6b 50%, #046A38 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .auth-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      overflow: hidden;
+      width: 100%;
+      max-width: 440px;
+    }
+    .auth-header {
+      background: linear-gradient(135deg, #0A1931, #1a3a6b);
+      padding: 2rem;
+      text-align: center;
+      color: #fff;
+    }
+    .auth-body { padding: 2rem; }
+    .brand-ghar { color: #FF671F; font-size: 2rem; font-weight: 800; }
+    .brand-mol  { color: #fff;    font-size: 2rem; font-weight: 800; }
+    .flag-strip {
+      height: 5px;
+      background: linear-gradient(90deg, #FF671F 33%, #fff 33% 66%, #046A38 66%);
+    }
+    .btn-login {
+      background: linear-gradient(135deg, #FF671F, #e85d00);
+      color: #fff;
+      border: none;
+      padding: .75rem;
+      font-weight: 700;
+      font-size: 1rem;
+      border-radius: 10px;
+      width: 100%;
+      transition: all .25s;
+    }
+    .btn-login:hover {
+      background: linear-gradient(135deg, #e85d00, #FF671F);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(255,103,31,.4);
+    }
+    .form-control {
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: .7rem 1rem;
+    }
+    .form-control:focus {
+      border-color: #FF671F;
+      box-shadow: 0 0 0 3px rgba(255,103,31,.15);
+    }
+    .input-group-text {
+      background: #f8f9fa;
+      border: 1.5px solid #ddd;
+      border-right: none;
+      color: #FF671F;
+    }
+    .divider {
+      text-align: center;
+      position: relative;
+      margin: 1.2rem 0;
+    }
+    .divider::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 0;
+      width: 100%; height: 1px;
+      background: #e0e0e0;
+    }
+    .divider span {
+      background: #fff;
+      padding: 0 .8rem;
+      position: relative;
+      color: #aaa;
+      font-size: .85rem;
+    }
+    .toggle-pass { cursor: pointer; border-left: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="auth-card">
+  <div class="flag-strip"></div>
+
+  <div class="auth-header">
+    <div>
+      <i class="bi bi-house-heart-fill" style="font-size:2.5rem;color:#FF671F"></i>
+    </div>
+    <div class="mt-1">
+      <span class="brand-ghar">Ghar</span><span class="brand-mol">Mol</span>
+    </div>
+    <div style="color:rgba(255,255,255,.7);font-size:.9rem;margin-top:.3rem">
+      Indian House Price Predictor
+    </div>
+  </div>
+
+  <div class="auth-body">
+    <h5 class="fw-700 mb-1 text-center" style="color:#0A1931">Welcome Back</h5>
+    <p class="text-muted text-center small mb-4">Sign in to your account</p>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show py-2 mb-3" role="alert">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="/login">
+      <div class="mb-3">
+        <label class="form-label fw-600 small">Email Address</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-envelope-fill"></i></span>
+          <input type="email" name="email" class="form-control"
+                 placeholder="you@example.com" required
+                 value="{{ request.form.get('email', '') }}"/>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label fw-600 small">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+          <input type="password" name="password" id="loginPass"
+                 class="form-control" placeholder="Enter your password" required/>
+          <span class="input-group-text toggle-pass" id="toggleLoginPass">
+            <i class="bi bi-eye" id="loginEyeIcon"></i>
+          </span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+      </button>
+    </form>
+
+    <div class="divider"><span>Don't have an account?</span></div>
+
+    <a href="/register" class="btn btn-outline-secondary w-100" style="border-radius:10px;font-weight:600">
+      <i class="bi bi-person-plus me-2"></i>Create New Account
+    </a>
+
+    <p class="text-center text-muted mt-3 mb-0" style="font-size:.75rem">
+      <i class="bi bi-shield-check me-1" style="color:#046A38"></i>
+      Your data is secure and private
+    </p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  var toggle = document.getElementById('toggleLoginPass');
+  var passIn = document.getElementById('loginPass');
+  var eyeIcon = document.getElementById('loginEyeIcon');
+  if (toggle && passIn) {
+    toggle.addEventListener('click', function () {
+      var isPass = passIn.type === 'password';
+      passIn.type = isPass ? 'text' : 'password';
+      eyeIcon.className = isPass ? 'bi bi-eye-slash' : 'bi bi-eye';
+    });
+  }
+}());
+</script>
+</body>
+</html>

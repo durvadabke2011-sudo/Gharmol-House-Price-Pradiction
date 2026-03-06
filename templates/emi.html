@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}EMI Calculator – GharMol{% endblock %}
+
+{% block extra_head %}
+<style>
+  .emi-hero{background:linear-gradient(135deg,#046A38,#085e30);
+            padding:3rem 0 2rem;color:#fff}
+  .emi-card{border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.12)}
+  .result-box{background:linear-gradient(135deg,#0A1931,#1a3a6b);
+              border-radius:14px;color:#fff;padding:1.5rem}
+  .emi-metric{background:rgba(255,255,255,.08);border-radius:10px;
+              padding:1rem 1.2rem;text-align:center}
+  .emi-val{font-size:1.4rem;font-weight:800;color:#FF671F}
+  .emi-label{font-size:.78rem;color:rgba(255,255,255,.6)}
+  input[type=range]{accent-color:#FF671F}
+  .bank-badge{background:rgba(255,255,255,.12);border-radius:20px;
+              padding:.3rem .8rem;font-size:.75rem;color:rgba(255,255,255,.8)}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="emi-hero">
+  <div class="container text-center">
+    <h2 class="fw-800"><i class="bi bi-calculator-fill me-2" style="color:#FF671F"></i>
+      Home Loan EMI Calculator</h2>
+    <p style="color:rgba(255,255,255,.8)">
+      Standard Indian banking EMI formula &nbsp;|&nbsp; All amounts in <strong>₹ INR</strong>
+    </p>
+    <div class="d-flex flex-wrap gap-2 justify-content-center mt-2">
+      {% for bank in ['SBI','HDFC','ICICI','Axis','BOB','Kotak'] %}
+      <span class="bank-badge">{{ bank }}</span>
+      {% endfor %}
+      <span class="bank-badge">+ More</span>
+    </div>
+  </div>
+</div>
+
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card emi-card">
+        <div class="card-body p-4">
+
+          <!-- Loan Amount -->
+          <div class="mb-4">
+            <div class="d-flex justify-content-between">
+              <label class="form-label fw-600">
+                <i class="bi bi-cash-stack me-1" style="color:#FF671F"></i>Loan Amount (₹)
+              </label>
+              <span id="loanDisplay" class="fw-700" style="color:#FF671F">₹ 50,00,000</span>
+            </div>
+            <input type="range" class="form-range w-100" id="loanSlider"
+                   min="500000" max="100000000" step="100000" value="5000000"
+                   oninput="updateEMI()"/>
+            <div class="d-flex justify-content-between small text-muted">
+              <span>₹ 5 Lakh</span><span>₹ 10 Crore</span>
+            </div>
+            <input type="number" class="form-control mt-2" id="loanInput"
+                   placeholder="Or type amount directly"
+                   min="100000" max="500000000"
+                   oninput="syncLoanInput()" value="5000000"/>
+          </div>
+
+          <!-- Interest Rate -->
+          <div class="mb-4">
+            <div class="d-flex justify-content-between">
+              <label class="form-label fw-600">
+                <i class="bi bi-percent me-1" style="color:#046A38"></i>Annual Interest Rate
+              </label>
+              <span id="rateDisplay" class="fw-700" style="color:#046A38">8.5%</span>
+            </div>
+            <input type="range" class="form-range w-100" id="rateSlider"
+                   min="5" max="20" step="0.1" value="8.5"
+                   oninput="updateEMI()"/>
+            <div class="d-flex justify-content-between small text-muted">
+              <span>5%</span><span>20%</span>
+            </div>
+            <!-- Bank presets -->
+            <div class="d-flex flex-wrap gap-2 mt-2">
+              {% set banks = [('SBI','8.50'),('HDFC','8.75'),('ICICI','9.00'),('Axis','8.90'),('BOB','8.45')] %}
+              {% for bank, rate in banks %}
+              <button class="btn btn-sm btn-outline-secondary bank-preset"
+                      data-rate="{{ rate }}">
+                {{ bank }} {{ rate }}%
+              </button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Tenure -->
+          <div class="mb-4">
+            <div class="d-flex justify-content-between">
+              <label class="form-label fw-600">
+                <i class="bi bi-calendar3 me-1" style="color:#06038D"></i>Loan Tenure
+              </label>
+              <span id="tenureDisplay" class="fw-700" style="color:#06038D">20 Years</span>
+            </div>
+            <input type="range" class="form-range w-100" id="tenureSlider"
+                   min="1" max="30" step="1" value="20"
+                   oninput="updateEMI()"/>
+            <div class="d-flex justify-content-between small text-muted">
+              <span>1 Year</span><span>30 Years</span>
+            </div>
+          </div>
+
+          <!-- Result box -->
+          <div class="result-box mt-4" id="resultBox">
+            <div class="text-center mb-3">
+              <div class="small" style="color:rgba(255,255,255,.6)">Monthly EMI</div>
+              <div style="font-size:2.5rem;font-weight:900;color:#FF671F" id="emiVal">—</div>
+              <div class="small" style="color:rgba(255,255,255,.5)" id="emiLakh"></div>
+            </div>
+            <div class="row g-3">
+              <div class="col-4">
+                <div class="emi-metric">
+                  <div class="emi-label">Principal</div>
+                  <div class="emi-val" id="principalVal">—</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="emi-metric">
+                  <div class="emi-label">Total Interest</div>
+                  <div class="emi-val" id="interestVal">—</div>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="emi-metric">
+                  <div class="emi-label">Total Payment</div>
+                  <div class="emi-val" id="totalVal">—</div>
+                </div>
+              </div>
+            </div>
+            <!-- Pie-like bar -->
+            <div class="mt-3">
+              <div class="d-flex justify-content-between small mb-1"
+                   style="color:rgba(255,255,255,.7)">
+                <span>Principal</span><span>Interest</span>
+              </div>
+              <div style="height:10px;border-radius:5px;background:#FF671F;overflow:hidden">
+                <div id="principalBar" style="height:100%;background:#046A38;
+                     border-radius:5px;transition:width .4s"></div>
+              </div>
+              <div class="d-flex justify-content-between small mt-1"
+                   style="color:rgba(255,255,255,.5)">
+                <span id="principalPct">--%</span>
+                <span id="interestPct">--%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formula note -->
+          <div class="mt-4 p-3 rounded" style="background:#f8f9fa">
+            <h6 class="fw-700 mb-2"><i class="bi bi-info-circle me-1" style="color:#FF671F"></i>
+              EMI Formula (Indian Banking Standard)</h6>
+            <code style="font-size:.85rem">
+              EMI = [P × R × (1+R)<sup>N</sup>] / [(1+R)<sup>N</sup> – 1]
+            </code>
+            <p class="small text-muted mt-2 mb-0">
+              P = Principal &nbsp;|&nbsp; R = Monthly interest rate (Annual÷12÷100) &nbsp;|&nbsp; N = Months
+            </p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Indian number formatter ──────────────────
+function fmtINR(n){
+  n = Math.round(n);
+  let s = Math.abs(n).toString();
+  if(s.length<=3) return '₹ '+s;
+  let last3=s.slice(-3), rest=s.slice(0,-3), out=[];
+  while(rest.length>2){out.unshift(rest.slice(-2));rest=rest.slice(0,-2);}
+  if(rest) out.unshift(rest);
+  return '₹ '+out.join(',')+','+last3;
+}
+function labelINR(n){
+  if(n>=1e7) return `${(n/1e7).toFixed(2)} Cr`;
+  if(n>=1e5) return `${(n/1e5).toFixed(2)} L`;
+  return '';
+}
+
+function calcEMI(P,annualRate,years){
+  let R=annualRate/(12*100), N=years*12;
+  if(R===0) return P/N;
+  return P*R*Math.pow(1+R,N)/(Math.pow(1+R,N)-1);
+}
+
+function updateEMI(){
+  let P=parseFloat(document.getElementById('loanSlider').value)||0;
+  let rate=parseFloat(document.getElementById('rateSlider').value)||0;
+  let years=parseFloat(document.getElementById('tenureSlider').value)||0;
+
+  document.getElementById('loanDisplay').textContent=fmtINR(P);
+  document.getElementById('loanInput').value=P;
+  document.getElementById('rateDisplay').textContent=rate.toFixed(1)+'%';
+  document.getElementById('tenureDisplay').textContent=years+' Year'+(years>1?'s':'');
+
+  let emi=calcEMI(P,rate,years);
+  let total=emi*years*12;
+  let interest=total-P;
+  let pPct=Math.round((P/total)*100);
+  let iPct=100-pPct;
+
+  document.getElementById('emiVal').textContent=fmtINR(emi);
+  document.getElementById('emiLakh').textContent=labelINR(emi);
+  document.getElementById('principalVal').textContent=fmtINR(P);
+  document.getElementById('interestVal').textContent=fmtINR(interest);
+  document.getElementById('totalVal').textContent=fmtINR(total);
+  document.getElementById('principalBar').style.width=pPct+'%';
+  document.getElementById('principalPct').textContent=pPct+'%';
+  document.getElementById('interestPct').textContent=iPct+'%';
+}
+
+function syncLoanInput(){
+  let v=parseFloat(document.getElementById('loanInput').value)||0;
+  let max=parseFloat(document.getElementById('loanSlider').max);
+  document.getElementById('loanSlider').value=Math.min(v,max);
+  updateEMI();
+}
+
+function setRate(r){
+  document.getElementById('rateSlider').value=r;
+  updateEMI();
+}
+
+// Pre-fill from query param
+(function(){
+  const params=new URLSearchParams(window.location.search);
+  const amt=params.get('amount');
+  if(amt){
+    let loan=Math.round(parseFloat(amt)*0.80); // 80% LTV
+    let max=parseFloat(document.getElementById('loanSlider').max);
+    document.getElementById('loanSlider').value=Math.min(loan,max);
+    document.getElementById('loanInput').value=Math.min(loan,max);
+  }
+  updateEMI();
+
+  // Wire bank preset buttons using event listeners (no inline onclick)
+  document.querySelectorAll('.bank-preset').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      setRate(parseFloat(btn.getAttribute('data-rate')));
+    });
+  });
+})();
+</script>
+{% endblock %}

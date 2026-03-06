@@ -1,0 +1,831 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – GharMol{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .dash-hero{background:linear-gradient(135deg,#0A1931 0%,#1a3a6b 100%);padding:2.4rem 0 1.8rem;color:#fff}
+  .kpi-card{background:#fff;border-radius:14px;padding:1.2rem 1.4rem;
+            box-shadow:0 4px 18px rgba(0,0,0,.08);border-top:4px solid #ccc;transition:transform .2s}
+  .kpi-card:hover{transform:translateY(-3px)}
+  .kpi-val{font-size:1.6rem;font-weight:800;line-height:1.1}
+  .kpi-label{font-size:.75rem;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:.2rem}
+  .kpi-c0{border-top-color:#FF671F} .kpi-c1{border-top-color:#046A38}
+  .kpi-c2{border-top-color:#06038D} .kpi-c3{border-top-color:#D4A017}
+  .kpi-c4{border-top-color:#FF671F} .kpi-c5{border-top-color:#046A38}
+  .kpi-c6{border-top-color:#06038D} .kpi-c7{border-top-color:#D4A017}
+  .kpi-v0,.kpi-v4,.kpi-ic0,.kpi-ic4{color:#FF671F}
+  .kpi-v1,.kpi-v5,.kpi-ic1,.kpi-ic5{color:#046A38}
+  .kpi-v2,.kpi-v6,.kpi-ic2,.kpi-ic6{color:#06038D}
+  .kpi-v3,.kpi-v7,.kpi-ic3,.kpi-ic7{color:#D4A017}
+  .kpi-icon{font-size:1.3rem}
+  .chart-card{background:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.07);overflow:hidden;height:100%}
+  .chart-header{background:linear-gradient(135deg,#0A1931,#1a3a6b);color:#fff;
+                padding:.7rem 1.1rem;display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.88rem}
+  .chart-header-gold{background:linear-gradient(135deg,#856404,#b8860b)!important}
+  .chart-body{padding:.9rem}
+  .chart-note{font-size:.73rem;color:#aaa;text-align:center;margin-top:.35rem}
+  .section-title{font-size:1rem;font-weight:700;color:#0A1931;
+                 border-left:4px solid #FF671F;padding-left:.7rem;margin-bottom:1rem;margin-top:.5rem}
+  .r2-bar{height:100%;border-radius:5px;background:linear-gradient(90deg,#FF671F,#046A38)}
+  .model-best{border:2px solid #ffc107;border-radius:14px}
+  .filter-bar{background:#fff;border-radius:12px;padding:1rem 1.2rem;
+              box-shadow:0 2px 12px rgba(0,0,0,.07);margin-bottom:1.2rem}
+  .filter-bar label{font-size:.75rem;font-weight:600;color:#555;
+                    text-transform:uppercase;letter-spacing:.4px}
+  .empty-state{text-align:center;padding:4rem 2rem;color:#aaa}
+  .empty-state i{font-size:4rem;color:#e0e0e0}
+  .live-dot{width:8px;height:8px;background:#28a745;border-radius:50%;
+            display:inline-block;animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Data store: script type=application/json is safe — never executed, never HTML-escaped -->
+<script type="application/json" id="dashData">{{ dash_json | safe }}</script>
+<script type="application/json" id="resultsData">{{ results | tojson }}</script>
+<script type="application/json" id="bestData">"{{ best_model }}"</script>
+
+<!-- Hero -->
+<div class="dash-hero">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h2 class="fw-800 mb-1">
+          <i class="bi bi-bar-chart-fill me-2" style="color:#FF671F"></i>My Predictions Dashboard
+          <span class="live-dot ms-2"></span>
+        </h2>
+        <p class="mb-0" style="color:rgba(255,255,255,.7)">
+          Analytics built entirely from
+          <strong style="color:#FF671F">your predictions</strong> —
+          every search you make appears here instantly
+        </p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="/predict" class="btn btn-india btn-sm px-3">
+          <i class="bi bi-search me-1"></i>New Prediction
+        </a>
+        <a href="/history" class="btn btn-outline-light btn-sm">
+          <i class="bi bi-clock-history me-1"></i>History
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container my-3">
+
+  {% if dash.empty %}
+  <!-- ═══ EMPTY STATE ═══ -->
+  <div class="empty-state">
+    <i class="bi bi-graph-up"></i>
+    <h4 class="mt-3 fw-700" style="color:#555">No predictions yet</h4>
+    <p class="text-muted">Start predicting property prices and your analytics will appear here automatically.</p>
+    <a href="/predict" class="btn btn-india btn-lg mt-2">
+      <i class="bi bi-search me-2"></i>Make Your First Prediction
+    </a>
+  </div>
+
+  {% else %}
+
+  <!-- ═══ FILTER BAR ═══ -->
+  <div class="filter-bar">
+    <form method="GET" action="/dashboard">
+      <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-3">
+          <label>Filter by City</label>
+          <select class="form-select form-select-sm" name="city" onchange="this.form.submit()">
+            <option value="">All Cities</option>
+            {% for c in dash.all_cities %}
+            <option value="{{ c }}" {% if c == city_filter %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label>Property Type</label>
+          <select class="form-select form-select-sm" name="prop_type" onchange="this.form.submit()">
+            <option value="">All Types</option>
+            {% for t in dash.all_prop_types %}
+            <option value="{{ t }}" {% if t == type_filter %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <label>Furnishing</label>
+          <select class="form-select form-select-sm" name="furnishing" onchange="this.form.submit()">
+            <option value="">All</option>
+            {% for f in dash.all_furnishings %}
+            <option value="{{ f }}" {% if f == furn_filter %}selected{% endif %}>{{ f }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <a href="/dashboard" class="btn btn-outline-secondary btn-sm w-100">
+            <i class="bi bi-x-circle me-1"></i>Clear Filters
+          </a>
+        </div>
+      </div>
+      {% if city_filter or type_filter or furn_filter %}
+      <div class="mt-2">
+        <small class="text-muted">
+          <i class="bi bi-funnel-fill me-1" style="color:#FF671F"></i>
+          Filtered:
+          {% if city_filter %}<span class="badge bg-warning text-dark me-1">{{ city_filter }}</span>{% endif %}
+          {% if type_filter %}<span class="badge bg-warning text-dark me-1">{{ type_filter }}</span>{% endif %}
+          {% if furn_filter %}<span class="badge bg-warning text-dark me-1">{{ furn_filter }}</span>{% endif %}
+          — {{ dash.total_records }} records
+        </small>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- ═══ KPI ROW ═══ -->
+  {% set kpis = [
+    ('bi-search',            'Total Predictions',  dash.total_records|string),
+    ('bi-geo-alt-fill',      'Locations Searched', dash.total_locations|string),
+    ('bi-buildings-fill',    'Cities Covered',     dash.total_cities|string),
+    ('bi-cash-stack',        'Median Price',        'Rs ' + format_inr(dash.price_median)),
+    ('bi-graph-up-arrow',    'Avg Price',           'Rs ' + format_inr(dash.price_mean)),
+    ('bi-arrows-angle-expand','Area Range',         dash.area_min|string + ' – ' + dash.area_max|string + ' sqft'),
+    ('bi-currency-rupee',    'Lowest Estimate',     'Rs ' + format_inr(dash.price_min)),
+    ('bi-trophy-fill',       'Highest Estimate',    'Rs ' + format_inr(dash.price_max)),
+  ] %}
+  <div class="row g-3 mb-3">
+    {% for icon, label, val in kpis %}
+    <div class="col-6 col-md-3">
+      <div class="kpi-card kpi-c{{ loop.index0 }}">
+        <i class="bi {{ icon }} kpi-icon kpi-ic{{ loop.index0 }}"></i>
+        <div class="kpi-val kpi-v{{ loop.index0 }}">{{ val }}</div>
+        <div class="kpi-label">{{ label }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ═══ MODEL PERFORMANCE ═══ -->
+  <div class="section-title"><i class="bi bi-robot me-1"></i>ML Model Performance</div>
+  <div class="row g-3 mb-3">
+    {% for name, m in results.items() %}
+    <div class="col-md-4">
+      <div class="chart-card {% if name == best_model %}model-best{% endif %}">
+        <div class="chart-header {% if name == best_model %}chart-header-gold{% endif %}">
+          <i class="bi bi-robot"></i>{{ name }}
+          {% if name == best_model %}<span class="badge bg-success ms-auto">✓ Active</span>{% endif %}
+        </div>
+        <div class="chart-body">
+          <div class="row text-center g-2 mb-2">
+            <div class="col-4">
+              <div style="font-size:.65rem;color:#888;text-transform:uppercase">R² Score</div>
+              <div style="font-size:1.4rem;font-weight:800;color:#046A38">{{ "%.3f"|format(m.R2) }}</div>
+            </div>
+            <div class="col-4">
+              <div style="font-size:.65rem;color:#888;text-transform:uppercase">MAE</div>
+              <div style="font-size:.85rem;font-weight:700;color:#FF671F">Rs {{ format_inr(m.MAE) }}</div>
+            </div>
+            <div class="col-4">
+              <div style="font-size:.65rem;color:#888;text-transform:uppercase">RMSE</div>
+              <div style="font-size:.85rem;font-weight:700;color:#06038D">Rs {{ format_inr(m.RMSE) }}</div>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>Accuracy</span><span>{{ "%.1f"|format(m.R2 * 100) }}%</span>
+          </div>
+          <div style="height:8px;background:#e9ecef;border-radius:5px;overflow:hidden">
+            <div class="r2-bar" data-width="{{ (m.R2 * 100)|int }}"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ═══ PRICE TIMELINE + TOP LOCATIONS ═══ -->
+  <div class="section-title"><i class="bi bi-clock-history me-1"></i>Your Search Timeline</div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-8">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-graph-up-arrow" style="color:#FF671F"></i>
+          Price of Each Prediction Over Time
+        </div>
+        <div class="chart-body">
+          <canvas id="timelineChart" height="220"></canvas>
+          <div class="chart-note">Every bar = one prediction you made. Hover to see location.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-trophy-fill" style="color:#FF671F"></i>
+          Your Top Searched Locations
+        </div>
+        <div class="chart-body">
+          <canvas id="topLocChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ CITY ANALYSIS ═══ -->
+  <div class="section-title"><i class="bi bi-geo-alt me-1"></i>City-wise Analysis</div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-7">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-bar-chart-fill" style="color:#FF671F"></i>Avg Predicted Price by City (Rs Lakh)
+        </div>
+        <div class="chart-body">
+          <canvas id="cityAvgChart" height="220"></canvas>
+          <div class="chart-note">Based on your {{ dash.total_records }} predictions</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-rulers" style="color:#FF671F"></i>Price per Sq Ft by City (Rs)
+        </div>
+        <div class="chart-body">
+          <canvas id="ppsfChart" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-pie-chart-fill" style="color:#FF671F"></i>Predictions by City
+        </div>
+        <div class="chart-body"><canvas id="cityCountChart" height="240"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-graph-up-arrow" style="color:#FF671F"></i>
+          Area vs Predicted Price — by Property Type
+        </div>
+        <div class="chart-body">
+          <canvas id="scatterChart" height="240"></canvas>
+          <div class="chart-note">Each dot = one of your predictions</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PROPERTY TYPE ═══ -->
+  <div class="section-title"><i class="bi bi-building me-1"></i>Property Type Analysis</div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-pie-chart" style="color:#FF671F"></i>Property Types You Searched
+        </div>
+        <div class="chart-body"><canvas id="ptDonutChart" height="220"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-bar-chart" style="color:#FF671F"></i>Avg Price by Property Type (Rs Lakh)
+        </div>
+        <div class="chart-body"><canvas id="ptAvgChart" height="220"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FURNISHING ═══ -->
+  <div class="section-title"><i class="bi bi-house-gear me-1"></i>Furnishing Analysis</div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-5">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-pie-chart" style="color:#FF671F"></i>Furnishing Status in Your Searches
+        </div>
+        <div class="chart-body"><canvas id="fnDonutChart" height="220"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-bar-chart-steps" style="color:#FF671F"></i>Avg Price by Furnishing (Rs Lakh)
+        </div>
+        <div class="chart-body"><canvas id="fnAvgChart" height="220"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ BHK + BATHROOMS ═══ -->
+  <div class="section-title"><i class="bi bi-door-closed me-1"></i>BHK &amp; Bathroom Breakdown</div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-bar-chart" style="color:#FF671F"></i>Searches by BHK
+        </div>
+        <div class="chart-body"><canvas id="bhkCountChart" height="200"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-graph-up" style="color:#FF671F"></i>Avg Price by BHK (Rs Lakh)
+        </div>
+        <div class="chart-body"><canvas id="bhkAvgChart" height="200"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ DISTRIBUTIONS ═══ -->
+  <div class="section-title"><i class="bi bi-distribute-horizontal me-1"></i>Distribution of Your Searches</div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-distribute-horizontal" style="color:#FF671F"></i>Area Distribution (sq ft)
+        </div>
+        <div class="chart-body"><canvas id="areaDist" height="200"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-currency-rupee" style="color:#FF671F"></i>Price Bracket Distribution
+        </div>
+        <div class="chart-body"><canvas id="priceDist" height="200"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PARKING + FACING + BATHROOMS ═══ -->
+  <div class="section-title"><i class="bi bi-sliders me-1"></i>Other Preferences</div>
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-car-front-fill" style="color:#FF671F"></i>Parking Preference
+        </div>
+        <div class="chart-body"><canvas id="pkChart" height="200"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-compass" style="color:#FF671F"></i>Facing Direction Searched
+        </div>
+        <div class="chart-body"><canvas id="facingChart" height="200"></canvas></div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-droplet" style="color:#FF671F"></i>Avg Price by Bathrooms (Rs Lakh)
+        </div>
+        <div class="chart-body"><canvas id="bathAvgChart" height="200"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ MODEL COMPARISON ═══ -->
+  <div class="section-title"><i class="bi bi-robot me-1"></i>Model Comparison</div>
+  <div class="row g-3 mb-4">
+    <div class="col-12">
+      <div class="chart-card">
+        <div class="chart-header">
+          <i class="bi bi-bar-chart-fill" style="color:#FF671F"></i>All Models — R² Score vs RMSE
+        </div>
+        <div class="chart-body"><canvas id="modelCompChart" height="120"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+
+  var D       = JSON.parse(document.getElementById('dashData').textContent);
+  var results = JSON.parse(document.getElementById('resultsData').textContent);
+
+  // R² bars
+  document.querySelectorAll('.r2-bar').forEach(function (b) {
+    b.style.width = (b.getAttribute('data-width') || 0) + '%';
+  });
+
+  if (D.empty) { return; }
+
+  // Colours
+  var SAF = '#FF671F', GRN = '#046A38', NVY = '#0A1931', GLD = '#D4A017';
+  var PAL = [SAF, GRN, NVY, GLD, '#e91e8c', '#00bcd4', '#8bc34a',
+             '#ff5722', '#9c27b0', '#607d8b', '#f44336', '#2196f3',
+             '#4caf50', '#ff9800', '#673ab7', '#009688'];
+
+  function rgba(hex, a) {
+    var r = parseInt(hex.slice(1,3),16);
+    var g = parseInt(hex.slice(3,5),16);
+    var b = parseInt(hex.slice(5,7),16);
+    return 'rgba('+r+','+g+','+b+','+a+')';
+  }
+
+  var DEF = {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { labels: { font: { size: 11 }, boxWidth: 12 } } }
+  };
+
+  function opts(extra) { return Object.assign({}, DEF, extra); }
+  function pOpts(extra) { return Object.assign({}, DEF.plugins, extra); }
+
+  // ── 1. Timeline bar chart ─────────────────
+  if (D.time_series && D.time_series.length) {
+    new Chart(document.getElementById('timelineChart'), {
+      type: 'bar',
+      data: {
+        labels: D.time_series.map(function(p){ return p.t; }),
+        datasets: [{
+          label: 'Predicted Price (Rs L)',
+          data: D.time_series.map(function(p){ return p.p; }),
+          backgroundColor: D.time_series.map(function(_,i){ return rgba(PAL[i % PAL.length], 0.8); }),
+          borderRadius: 4, borderWidth: 0
+        }]
+      },
+      options: opts({
+        scales: {
+          y: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } } },
+          x: { ticks: { font: { size: 9 } } }
+        },
+        plugins: Object.assign({}, DEF.plugins, {
+          tooltip: { callbacks: {
+            label: function(c) {
+              return 'Rs'+c.raw+'L — '+D.time_series[c.dataIndex].loc;
+            }
+          }}
+        })
+      })
+    });
+  }
+
+  // ── 2. Top locations bar ──────────────────
+  if (D.top_loc_labels && D.top_loc_labels.length) {
+    new Chart(document.getElementById('topLocChart'), {
+      type: 'bar',
+      data: {
+        labels: D.top_loc_labels,
+        datasets: [{
+          label: 'Avg Price (Rs L)',
+          data: D.top_loc_vals,
+          backgroundColor: D.top_loc_labels.map(function(_,i){ return rgba(PAL[i % PAL.length], 0.82); }),
+          borderRadius: 4, borderWidth: 0
+        }]
+      },
+      options: opts({
+        indexAxis: 'y',
+        scales: {
+          x: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } } },
+          y: { ticks: { font: { size: 10 } } }
+        }
+      })
+    });
+  }
+
+  // ── 3. City avg price ─────────────────────
+  if (D.city_labels && D.city_labels.length) {
+    new Chart(document.getElementById('cityAvgChart'), {
+      type: 'bar',
+      data: {
+        labels: D.city_labels,
+        datasets: [{
+          label: 'Avg Price (Rs L)',
+          data: D.city_avg_lakh,
+          backgroundColor: D.city_labels.map(function(_,i){ return rgba(PAL[i % PAL.length], 0.8); }),
+          borderRadius: 4, borderWidth: 0
+        }]
+      },
+      options: opts({
+        indexAxis: 'y',
+        scales: {
+          x: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } } },
+          y: { ticks: { font: { size: 10 } } }
+        },
+        plugins: Object.assign({}, DEF.plugins, {
+          tooltip: { callbacks: {
+            label: function(c){ return 'Rs'+c.raw+'L ('+D.city_count[c.dataIndex]+' searches)'; }
+          }}
+        })
+      })
+    });
+  }
+
+  // ── 4. Price per sqft ─────────────────────
+  if (D.ppsf_labels && D.ppsf_labels.length) {
+    new Chart(document.getElementById('ppsfChart'), {
+      type: 'bar',
+      data: {
+        labels: D.ppsf_labels,
+        datasets: [{
+          label: 'Rs/sqft',
+          data: D.ppsf_vals,
+          backgroundColor: rgba(NVY, 0.75),
+          borderRadius: 3, borderWidth: 0
+        }]
+      },
+      options: opts({
+        indexAxis: 'y',
+        scales: {
+          x: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v.toLocaleString('en-IN'); } } },
+          y: { ticks: { font: { size: 10 } } }
+        }
+      })
+    });
+  }
+
+  // ── 5. City count doughnut ────────────────
+  if (D.city_labels && D.city_labels.length) {
+    new Chart(document.getElementById('cityCountChart'), {
+      type: 'doughnut',
+      data: {
+        labels: D.city_labels,
+        datasets: [{
+          data: D.city_count,
+          backgroundColor: D.city_labels.map(function(_,i){ return rgba(PAL[i % PAL.length], 0.85); }),
+          borderColor: '#fff', borderWidth: 2
+        }]
+      },
+      options: opts({
+        plugins: Object.assign({}, DEF.plugins, {
+          legend: { position: 'right', labels: { font: { size: 10 }, boxWidth: 10 } },
+          tooltip: { callbacks: { label: function(c){ return c.label+': '+c.raw+' searches'; } } }
+        })
+      })
+    });
+  }
+
+  // ── 6. Scatter ────────────────────────────
+  if (D.scatter && D.scatter.length) {
+    var tColors = { 'Apartment': SAF, 'Villa': GRN, 'Independent House': NVY };
+    var groups  = {};
+    D.scatter.forEach(function(p) {
+      if (!groups[p.type]) { groups[p.type] = []; }
+      groups[p.type].push({ x: p.x, y: p.y, loc: p.loc });
+    });
+    new Chart(document.getElementById('scatterChart'), {
+      type: 'scatter',
+      data: {
+        datasets: Object.keys(groups).map(function(t) {
+          return {
+            label: t,
+            data: groups[t],
+            backgroundColor: rgba(tColors[t] || SAF, 0.6),
+            pointRadius: 6, pointHoverRadius: 8
+          };
+        })
+      },
+      options: opts({
+        scales: {
+          x: { title: { display: true, text: 'Area (sq ft)' },
+               ticks: { callback: function(v){ return v.toLocaleString('en-IN'); } } },
+          y: { title: { display: true, text: 'Price (Rs Lakh)' },
+               ticks: { callback: function(v){ return 'Rs'+v+'L'; } } }
+        }
+      })
+    });
+  }
+
+  // ── 7. Property type donut ────────────────
+  if (D.pt_labels && D.pt_labels.length) {
+    new Chart(document.getElementById('ptDonutChart'), {
+      type: 'doughnut',
+      data: {
+        labels: D.pt_labels,
+        datasets: [{
+          data: D.pt_counts,
+          backgroundColor: [rgba(SAF,.85), rgba(GRN,.85), rgba(NVY,.85)],
+          borderColor: '#fff', borderWidth: 2
+        }]
+      },
+      options: opts({
+        plugins: Object.assign({}, DEF.plugins, {
+          legend: { position: 'bottom' },
+          tooltip: { callbacks: {
+            label: function(c){ return c.label+': '+c.raw+' (avg Rs'+D.pt_avg_lakh[c.dataIndex]+'L)'; }
+          }}
+        })
+      })
+    });
+  }
+
+  // ── 8. Property type avg price ────────────
+  if (D.pt_labels && D.pt_labels.length) {
+    new Chart(document.getElementById('ptAvgChart'), {
+      type: 'bar',
+      data: {
+        labels: D.pt_labels,
+        datasets: [
+          { label: 'Avg Price (Rs L)', data: D.pt_avg_lakh, yAxisID: 'y',
+            backgroundColor: [rgba(SAF,.8), rgba(GRN,.8), rgba(NVY,.8)],
+            borderRadius: 5, borderWidth: 0 },
+          { label: 'Count', type: 'line', data: D.pt_counts, yAxisID: 'y1',
+            borderColor: GLD, backgroundColor: rgba(GLD,.15),
+            pointBackgroundColor: GLD, tension: 0.3, fill: true }
+        ]
+      },
+      options: opts({
+        scales: {
+          y: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } },
+               title: { display: true, text: 'Avg Price' } },
+          y1: { position: 'right', grid: { drawOnChartArea: false },
+                title: { display: true, text: 'Count' } }
+        }
+      })
+    });
+  }
+
+  // ── 9. Furnishing pie ─────────────────────
+  if (D.fn_labels && D.fn_labels.length) {
+    new Chart(document.getElementById('fnDonutChart'), {
+      type: 'pie',
+      data: {
+        labels: D.fn_labels,
+        datasets: [{
+          data: D.fn_counts,
+          backgroundColor: [rgba(GRN,.85), rgba(GLD,.85), rgba('#888888',.75)],
+          borderColor: '#fff', borderWidth: 2
+        }]
+      },
+      options: opts({ plugins: Object.assign({}, DEF.plugins, { legend: { position: 'bottom' } }) })
+    });
+  }
+
+  // ── 10. Furnishing avg price ──────────────
+  if (D.fn_labels && D.fn_labels.length) {
+    new Chart(document.getElementById('fnAvgChart'), {
+      type: 'bar',
+      data: {
+        labels: D.fn_labels,
+        datasets: [{
+          label: 'Avg Price (Rs L)',
+          data: D.fn_avg_lakh,
+          backgroundColor: [rgba(GRN,.8), rgba(GLD,.8), rgba('#888888',.7)],
+          borderRadius: 5, borderWidth: 0
+        }]
+      },
+      options: opts({ scales: { y: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } } } } })
+    });
+  }
+
+  // ── 11. BHK count ─────────────────────────
+  if (D.bhk_labels && D.bhk_labels.length) {
+    new Chart(document.getElementById('bhkCountChart'), {
+      type: 'bar',
+      data: {
+        labels: D.bhk_labels,
+        datasets: [{
+          label: 'Searches',
+          data: D.bhk_counts,
+          backgroundColor: D.bhk_labels.map(function(_,i){ return rgba(PAL[i], 0.8); }),
+          borderRadius: 5, borderWidth: 0
+        }]
+      },
+      options: opts({ scales: { y: { beginAtZero: true } } })
+    });
+  }
+
+  // ── 12. BHK avg price line ────────────────
+  if (D.bhk_labels && D.bhk_labels.length) {
+    new Chart(document.getElementById('bhkAvgChart'), {
+      type: 'line',
+      data: {
+        labels: D.bhk_labels,
+        datasets: [{
+          label: 'Avg Price (Rs L)',
+          data: D.bhk_avg_lakh,
+          borderColor: SAF, backgroundColor: rgba(SAF,.12),
+          pointBackgroundColor: SAF, pointRadius: 6, tension: 0.35, fill: true
+        }]
+      },
+      options: opts({ scales: { y: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } } } } })
+    });
+  }
+
+  // ── 13. Area distribution ─────────────────
+  if (D.area_bin_labels) {
+    new Chart(document.getElementById('areaDist'), {
+      type: 'bar',
+      data: {
+        labels: D.area_bin_labels,
+        datasets: [{
+          label: 'Searches',
+          data: D.area_bin_counts,
+          backgroundColor: rgba(NVY, 0.72),
+          borderRadius: 4, borderWidth: 0
+        }]
+      },
+      options: opts({ scales: { y: { beginAtZero: true }, x: { ticks: { font: { size: 10 } } } } })
+    });
+  }
+
+  // ── 14. Price distribution ────────────────
+  if (D.price_bin_labels) {
+    new Chart(document.getElementById('priceDist'), {
+      type: 'bar',
+      data: {
+        labels: D.price_bin_labels,
+        datasets: [{
+          label: 'Searches',
+          data: D.price_bin_counts,
+          backgroundColor: D.price_bin_labels.map(function(_,i){ return rgba(PAL[(i*3) % PAL.length], 0.8); }),
+          borderRadius: 4, borderWidth: 0
+        }]
+      },
+      options: opts({ scales: { y: { beginAtZero: true } } })
+    });
+  }
+
+  // ── 15. Parking doughnut ──────────────────
+  if (D.pk_labels && D.pk_labels.length) {
+    new Chart(document.getElementById('pkChart'), {
+      type: 'doughnut',
+      data: {
+        labels: D.pk_labels,
+        datasets: [{
+          data: D.pk_counts,
+          backgroundColor: [rgba('#888',0.7), rgba(SAF,0.8), rgba(GRN,0.8), rgba(NVY,0.8)],
+          borderColor: '#fff', borderWidth: 2
+        }]
+      },
+      options: opts({ plugins: Object.assign({}, DEF.plugins, { legend: { position: 'bottom' } }) })
+    });
+  }
+
+  // ── 16. Facing direction ──────────────────
+  if (D.facing_labels && D.facing_labels.length) {
+    new Chart(document.getElementById('facingChart'), {
+      type: 'polarArea',
+      data: {
+        labels: D.facing_labels,
+        datasets: [{
+          data: D.facing_counts,
+          backgroundColor: D.facing_labels.map(function(_,i){ return rgba(PAL[i % PAL.length], 0.7); }),
+          borderWidth: 1
+        }]
+      },
+      options: opts({ plugins: Object.assign({}, DEF.plugins, { legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 10 } } }) })
+    });
+  }
+
+  // ── 17. Bathroom avg price ────────────────
+  if (D.bath_labels && D.bath_labels.length) {
+    new Chart(document.getElementById('bathAvgChart'), {
+      type: 'bar',
+      data: {
+        labels: D.bath_labels,
+        datasets: [{
+          label: 'Avg Price (Rs L)',
+          data: D.bath_avg_lakh,
+          backgroundColor: D.bath_labels.map(function(_,i){ return rgba(PAL[i+4], 0.8); }),
+          borderRadius: 5, borderWidth: 0
+        }]
+      },
+      options: opts({ scales: { y: { beginAtZero: true, ticks: { callback: function(v){ return 'Rs'+v+'L'; } } } } })
+    });
+  }
+
+  // ── 18. Model comparison ──────────────────
+  var mNames = Object.keys(results);
+  var mVals  = Object.values(results);
+  new Chart(document.getElementById('modelCompChart'), {
+    type: 'bar',
+    data: {
+      labels: mNames,
+      datasets: [
+        { label: 'R2 Score', data: mVals.map(function(m){ return m.R2; }),
+          backgroundColor: rgba(GRN, 0.8), borderRadius: 4, borderWidth: 0, yAxisID: 'y' },
+        { label: 'RMSE (Rs Lakh)', data: mVals.map(function(m){ return +(m.RMSE/1e5).toFixed(2); }),
+          backgroundColor: rgba(SAF, 0.8), borderRadius: 4, borderWidth: 0, yAxisID: 'y1' }
+      ]
+    },
+    options: opts({
+      scales: {
+        y: { beginAtZero: true, max: 1.1,
+             title: { display: true, text: 'R2 Score' },
+             ticks: { callback: function(v){ return v.toFixed(2); } } },
+        y1: { position: 'right', grid: { drawOnChartArea: false },
+              title: { display: true, text: 'RMSE (Rs L)' },
+              ticks: { callback: function(v){ return 'Rs'+v+'L'; } } }
+      }
+    })
+  });
+
+}());
+</script>
+{% endblock %}

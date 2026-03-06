@@ -1,0 +1,373 @@
+/* ============================================================
+   GharMol – Indian House Price Predictor
+   Main Stylesheet
+   ============================================================ */
+
+/* ── CSS Variables ── */
+:root {
+  --saffron:  #FF671F;
+  --white:    #FFFFFF;
+  --green:    #046A38;
+  --navy:     #0A1931;
+  --gold:     #D4A017;
+  --light:    #F8F9FA;
+  --shadow:   0 4px 18px rgba(0,0,0,.08);
+  --radius:   14px;
+}
+
+/* ── Base ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  background: #f4f6fb;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  color: #222;
+}
+
+/* ── Navbar ── */
+.navbar {
+  background: linear-gradient(135deg, var(--navy) 0%, #1a3a6b 100%);
+  box-shadow: 0 2px 12px rgba(0,0,0,.25);
+}
+.navbar-brand {
+  font-weight: 800;
+  font-size: 1.4rem;
+  letter-spacing: .5px;
+}
+.brand-ghar { color: var(--saffron); }
+.brand-mol  { color: #fff; }
+
+.nav-link {
+  color: rgba(255,255,255,.85) !important;
+  font-weight: 500;
+  transition: color .2s;
+}
+.nav-link:hover,
+.nav-link.active { color: var(--saffron) !important; }
+
+/* Indian flag tricolour strip */
+.flag-strip {
+  height: 4px;
+  background: linear-gradient(90deg,
+    var(--saffron) 33%,
+    #fff          33% 66%,
+    var(--green)  66%);
+}
+
+/* ── Cards ── */
+.card {
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card-header {
+  border-radius: var(--radius) var(--radius) 0 0 !important;
+  font-weight: 700;
+}
+
+/* ── Stat Cards ── */
+.stat-card {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 1.4rem 1.6rem;
+  box-shadow: var(--shadow);
+  border-left: 5px solid var(--saffron);
+  transition: transform .2s;
+}
+.stat-card:hover { transform: translateY(-3px); }
+.stat-card .icon { font-size: 2.4rem; }
+
+/* ── Buttons ── */
+.btn-india {
+  background: linear-gradient(135deg, var(--saffron), #e85d00);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+  letter-spacing: .3px;
+  transition: all .25s;
+}
+.btn-india:hover {
+  background: linear-gradient(135deg, #e85d00, var(--saffron));
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(255,103,31,.4);
+}
+.btn-green {
+  background: linear-gradient(135deg, var(--green), #085e30);
+  color: #fff;
+  border: none;
+  font-weight: 600;
+}
+.btn-green:hover { opacity: .9; color: #fff; }
+
+/* ── Price Badge ── */
+.price-badge {
+  background: linear-gradient(135deg, var(--saffron), #e85d00);
+  color: #fff;
+  border-radius: 12px;
+  padding: 1.2rem 2rem;
+  display: inline-block;
+  font-size: 2rem;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(255,103,31,.35);
+}
+
+/* ── Section Heading ── */
+.section-heading {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 8px;
+}
+.section-heading::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 60%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--saffron), var(--green));
+}
+
+/* ── Form Styles ── */
+.form-label     { font-weight: 600; font-size: .9rem; color: #444; }
+.form-control,
+.form-select    { border: 1.5px solid #ddd; border-radius: 8px; transition: border-color .2s; }
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--saffron);
+  box-shadow: 0 0 0 3px rgba(255,103,31,.15);
+}
+
+/* ── Section Cards ── */
+.form-section {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.2rem;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--saffron);
+}
+.form-section-title {
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--saffron);
+  margin-bottom: 1rem;
+}
+
+/* ── KPI Dashboard Cards ── */
+.kpi-card {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 1.2rem 1.4rem;
+  box-shadow: var(--shadow);
+  border-top: 4px solid #ccc;
+  transition: transform .2s;
+}
+.kpi-card:hover { transform: translateY(-3px); }
+.kpi-val   { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.kpi-label {
+  font-size: .75rem;
+  color: #888;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-top: .2rem;
+}
+.kpi-c0 { border-top-color: #FF671F; }
+.kpi-c1 { border-top-color: #046A38; }
+.kpi-c2 { border-top-color: #06038D; }
+.kpi-c3 { border-top-color: #D4A017; }
+.kpi-c4 { border-top-color: #FF671F; }
+.kpi-c5 { border-top-color: #046A38; }
+.kpi-c6 { border-top-color: #06038D; }
+.kpi-c7 { border-top-color: #D4A017; }
+.kpi-v0, .kpi-v4 { color: #FF671F; }
+.kpi-v1, .kpi-v5 { color: #046A38; }
+.kpi-v2, .kpi-v6 { color: #06038D; }
+.kpi-v3, .kpi-v7 { color: #D4A017; }
+
+/* ── Chart Cards ── */
+.chart-card {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  height: 100%;
+}
+.chart-header {
+  background: linear-gradient(135deg, #0A1931, #1a3a6b);
+  color: #fff;
+  padding: .7rem 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 600;
+  font-size: .88rem;
+}
+.chart-header-gold { background: linear-gradient(135deg, #856404, #b8860b) !important; }
+.chart-body  { padding: .9rem; }
+.chart-note  { font-size: .73rem; color: #aaa; text-align: center; margin-top: .35rem; }
+
+/* ── Section Titles ── */
+.section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0A1931;
+  border-left: 4px solid #FF671F;
+  padding-left: .7rem;
+  margin-bottom: 1rem;
+  margin-top: .5rem;
+}
+
+/* ── R² Score bar ── */
+.r2-bar {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #FF671F, #046A38);
+}
+.model-best { border: 2px solid #ffc107; border-radius: var(--radius); }
+
+/* ── Live Pulse Dot ── */
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background: #28a745;
+  border-radius: 50%;
+  display: inline-block;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .3; }
+}
+
+/* ── Empty State ── */
+.empty-state { text-align: center; padding: 4rem 2rem; color: #aaa; }
+.empty-state i { font-size: 4rem; color: #e0e0e0; }
+
+/* ── Filter Bar ── */
+.filter-bar {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  margin-bottom: 1.2rem;
+}
+.filter-bar label {
+  font-size: .75rem;
+  font-weight: 600;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+
+/* ── Upload Zone ── */
+.upload-zone {
+  border: 2.5px dashed #FF671F;
+  border-radius: var(--radius);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background: #fff8f4;
+  cursor: pointer;
+  transition: all .2s;
+}
+.upload-zone:hover,
+.upload-zone.dragover { background: #fff0e6; border-color: #e85d00; }
+.upload-zone input[type=file] { display: none; }
+
+/* ── Admin ── */
+.admin-stat {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 1rem;
+  text-align: center;
+  border-top: 3px solid #FF671F;
+}
+.r2-best  { font-size: 1.1rem; font-weight: 800; color: #046A38; }
+.r2-other { font-size: 1.1rem; font-weight: 800; color: #555; }
+.badge-villa { background: #046A38 !important; }
+.badge-apt   { background: #0A1931 !important; }
+.badge-house { background: #FF671F !important; }
+
+/* ── Result Page ── */
+.result-hero {
+  background: linear-gradient(135deg, #046A38, #0A1931);
+  padding: 3rem 0;
+  color: #fff;
+  text-align: center;
+}
+
+/* ── EMI Page ── */
+.emi-display {
+  background: linear-gradient(135deg, var(--navy), #1a3a6b);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 2rem;
+  text-align: center;
+}
+
+/* ── History Table ── */
+.history-table th { background: var(--navy); color: #fff; white-space: nowrap; }
+.history-table td { vertical-align: middle; }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .price-badge  { font-size: 1.4rem; padding: .9rem 1.4rem; }
+  .kpi-val      { font-size: 1.3rem; }
+  .stat-card    { padding: 1rem; }
+}
+
+/* ── Typography Helpers ── */
+.fw-600 { font-weight: 600 !important; }
+.fw-700 { font-weight: 700 !important; }
+.fw-800 { font-weight: 800 !important; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar       { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { background: var(--saffron); border-radius: 3px; }
+
+/* ── Auth / User styles ── */
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF671F, #e85d00);
+  color: #fff;
+  font-weight: 800;
+  font-size: .9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.badge-role-admin {
+  background: #FF671F;
+  color: #fff;
+  font-size: .65rem;
+  font-weight: 700;
+  padding: .15rem .45rem;
+  border-radius: 20px;
+  letter-spacing: .3px;
+  text-transform: uppercase;
+}
+.user-dropdown {
+  border: none;
+  box-shadow: 0 8px 30px rgba(0,0,0,.15);
+  border-radius: 12px;
+  min-width: 200px;
+  padding: .4rem;
+}
+.user-dropdown .dropdown-item {
+  border-radius: 8px;
+  padding: .5rem .85rem;
+  font-size: .88rem;
+  font-weight: 500;
+  transition: background .15s;
+}
+.user-dropdown .dropdown-item:hover { background: #f4f6fb; }
+.dropdown-header-user {
+  padding: .6rem .85rem .4rem;
+}

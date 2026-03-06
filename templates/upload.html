@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Upload Dataset – GharMol{% endblock %}
+
+{% block extra_head %}
+<style>
+  .upload-hero {
+    background: linear-gradient(135deg, #046A38, #085e30);
+    padding: 2.5rem 0 2rem;
+    color: #fff;
+  }
+  .upload-zone {
+    border: 2.5px dashed #FF671F;
+    border-radius: 14px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    background: #fff8f4;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .upload-zone:hover,
+  .upload-zone.dragover {
+    background: #fff0e6;
+    border-color: #e85d00;
+  }
+  .upload-zone input[type=file] {
+    display: none;
+  }
+  .col-spec {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: .6rem .9rem;
+    font-size: .82rem;
+    font-family: monospace;
+    border: 1px solid #e0e0e0;
+  }
+  .upload-history-card {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  }
+  .active-badge {
+    background: #046A38;
+    color: #fff;
+    border-radius: 20px;
+    padding: .2rem .7rem;
+    font-size: .72rem;
+    display: inline-block;
+  }
+  /* Active/inactive upload items — CSS classes only, no Jinja in style= */
+  .upload-item {
+    background: #fafafa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: .9rem;
+    margin-bottom: .6rem;
+  }
+  .upload-item.active-item {
+    background: #f0fff4;
+    border-color: #28a745;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="upload-hero">
+  <div class="container">
+    <h2 class="fw-800 mb-1">
+      <i class="bi bi-cloud-upload-fill me-2" style="color:#FF671F"></i>Upload Your Dataset
+    </h2>
+    <p class="mb-0" style="color:rgba(255,255,255,.8)">
+      Upload a CSV or Excel file — the dashboard will instantly sync with your data
+    </p>
+  </div>
+</div>
+
+<div class="container my-4">
+  <div class="row g-4">
+
+    <!-- ── Upload Form ── -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm" style="border-radius:16px">
+        <div class="card-body p-4">
+          <h5 class="fw-700 mb-3">
+            <i class="bi bi-file-earmark-spreadsheet me-2" style="color:#FF671F"></i>
+            Upload New Dataset
+          </h5>
+
+          <form method="POST" action="/upload" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-zone mb-3" id="uploadZone">
+              <input type="file" name="file" id="fileInput" accept=".csv,.xlsx,.xls"/>
+              <i class="bi bi-cloud-arrow-up" style="font-size:2.5rem;color:#FF671F"></i>
+              <h6 class="mt-2 fw-700">Drag &amp; Drop or Click to Upload</h6>
+              <p class="text-muted mb-0 small">CSV, XLSX or XLS — max 10MB</p>
+              <div id="fileNameDisplay" class="mt-2" style="display:none">
+                <span class="badge bg-success" id="fileNameText"></span>
+              </div>
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-india btn-lg" id="uploadBtn" disabled>
+                <i class="bi bi-cloud-upload me-2"></i>
+                <span id="uploadBtnText">Select a file first</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Required columns -->
+          <div class="mt-4 p-3 rounded" style="background:#f4f6ff;border:1px solid #dde">
+            <h6 class="fw-700 mb-2" style="color:#06038D">
+              <i class="bi bi-info-circle me-1"></i>Required Columns in Your File
+            </h6>
+            <div class="row g-2">
+              <div class="col-md-6">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">area_sqft</code>
+                  <span class="text-muted" style="font-size:.75rem">Property area in sq ft</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">bedrooms</code>
+                  <span class="text-muted" style="font-size:.75rem">Number of bedrooms (BHK)</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">bathrooms</code>
+                  <span class="text-muted" style="font-size:.75rem">Number of bathrooms</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">location</code>
+                  <span class="text-muted" style="font-size:.75rem">Locality / area name</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">furnishing</code>
+                  <span class="text-muted" style="font-size:.75rem">Fully / Semi / Unfurnished</span>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">property_type</code>
+                  <span class="text-muted" style="font-size:.75rem">Apartment / Villa / House</span>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="col-spec d-flex justify-content-between">
+                  <code style="color:#FF671F">price_inr</code>
+                  <span class="text-muted" style="font-size:.75rem">Price in Indian Rupees (numbers only, no commas)</span>
+                </div>
+              </div>
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+              <i class="bi bi-check-circle-fill text-success me-1"></i>
+              Optional: <code>parking</code> (0 / 1 / 2 / 3).
+              Column names are case-insensitive — spaces handled automatically.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Upload History + How It Works ── -->
+    <div class="col-lg-5">
+
+      <!-- History card -->
+      <div class="card upload-history-card mb-3">
+        <div class="card-header" style="background:#0A1931;color:#fff;border-radius:12px 12px 0 0">
+          <i class="bi bi-clock-history me-2" style="color:#FF671F"></i>Upload History
+        </div>
+        <div class="card-body p-3">
+
+          <!-- Reset to default -->
+          <div class="d-flex justify-content-between align-items-center mb-3 p-2 rounded"
+               style="background:#f0fff4;border:1px solid #a5d6a7">
+            <div>
+              <div class="fw-600 small">Default Dataset</div>
+              <div class="text-muted" style="font-size:.75rem">Built-in training data</div>
+            </div>
+            <a href="/upload/reset" class="btn btn-sm btn-outline-success">
+              <i class="bi bi-arrow-counterclockwise me-1"></i>Use Default
+            </a>
+          </div>
+
+          {% if uploads %}
+            {% for u in uploads %}
+            <div class="upload-item {% if u.is_active %}active-item{% endif %}">
+              <div class="d-flex justify-content-between align-items-start">
+                <div style="flex:1;min-width:0">
+                  <div class="fw-600 small text-truncate">
+                    <i class="bi bi-file-earmark-spreadsheet me-1" style="color:#FF671F"></i>
+                    {% if '_' in u.filename %}
+                      {{ u.filename.split('_', 2)[-1] }}
+                    {% else %}
+                      {{ u.filename }}
+                    {% endif %}
+                  </div>
+                  <div class="text-muted" style="font-size:.72rem">
+                    {{ u.row_count }} rows &middot; {{ u.uploaded_at }}
+                  </div>
+                  <div class="text-muted text-truncate" style="font-size:.7rem;max-width:200px">
+                    Cols: {{ u.col_list }}
+                  </div>
+                </div>
+                <div class="ms-2">
+                  {% if u.is_active %}
+                  <span class="active-badge">&#10003; Active</span>
+                  {% else %}
+                  <a href="/upload/activate/{{ u.id }}"
+                     class="btn btn-sm btn-outline-primary"
+                     style="font-size:.75rem;padding:.2rem .6rem">
+                    Activate
+                  </a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+          <div class="text-center text-muted py-4">
+            <i class="bi bi-inbox" style="font-size:2.5rem;color:#ddd"></i>
+            <p class="mt-2 mb-0 small">No uploads yet</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="card border-0 shadow-sm" style="border-radius:14px">
+        <div class="card-body p-3">
+          <h6 class="fw-700 mb-3" style="color:#FF671F">
+            <i class="bi bi-lightning-charge-fill me-1"></i>How It Works
+          </h6>
+
+          <div class="d-flex align-items-start gap-2 mb-3">
+            <span class="badge rounded-pill fw-700" style="background:#FF671F;min-width:24px;font-size:.8rem">1</span>
+            <div>
+              <strong style="font-size:.84rem">Upload</strong>
+              <div class="text-muted" style="font-size:.76rem">Upload your CSV or Excel with property data</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-start gap-2 mb-3">
+            <span class="badge rounded-pill fw-700" style="background:#FF671F;min-width:24px;font-size:.8rem">2</span>
+            <div>
+              <strong style="font-size:.84rem">Auto-Sync</strong>
+              <div class="text-muted" style="font-size:.76rem">Dashboard instantly reflects your data</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-start gap-2 mb-3">
+            <span class="badge rounded-pill fw-700" style="background:#FF671F;min-width:24px;font-size:.8rem">3</span>
+            <div>
+              <strong style="font-size:.84rem">Filter</strong>
+              <div class="text-muted" style="font-size:.76rem">Use city / type / furnishing filters to slice</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-start gap-2 mb-3">
+            <span class="badge rounded-pill fw-700" style="background:#FF671F;min-width:24px;font-size:.8rem">4</span>
+            <div>
+              <strong style="font-size:.84rem">Predict</strong>
+              <div class="text-muted" style="font-size:.76rem">Predictions also appear on the dashboard</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-start gap-2 mb-3">
+            <span class="badge rounded-pill fw-700" style="background:#FF671F;min-width:24px;font-size:.8rem">5</span>
+            <div>
+              <strong style="font-size:.84rem">Switch</strong>
+              <div class="text-muted" style="font-size:.76rem">Switch between uploaded datasets anytime</div>
+            </div>
+          </div>
+
+          <a href="/dashboard" class="btn btn-india btn-sm w-100 mt-1">
+            <i class="bi bi-bar-chart me-1"></i>Go to Dashboard
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+
+  var zone    = document.getElementById('uploadZone');
+  var input   = document.getElementById('fileInput');
+  var btn     = document.getElementById('uploadBtn');
+  var btnTxt  = document.getElementById('uploadBtnText');
+  var disp    = document.getElementById('fileNameDisplay');
+  var dispTxt = document.getElementById('fileNameText');
+
+  function setFile(name) {
+    dispTxt.textContent = name;
+    disp.style.display  = 'block';
+    btn.disabled        = false;
+    btnTxt.textContent  = 'Upload "' + name + '"';
+  }
+
+  zone.addEventListener('click', function () { input.click(); });
+
+  input.addEventListener('change', function () {
+    if (this.files.length) { setFile(this.files[0].name); }
+  });
+
+  zone.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    zone.classList.add('dragover');
+  });
+
+  zone.addEventListener('dragleave', function () {
+    zone.classList.remove('dragover');
+  });
+
+  zone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    var files = e.dataTransfer.files;
+    if (files.length) {
+      input.files = files;
+      setFile(files[0].name);
+    }
+  });
+
+  document.getElementById('uploadForm').addEventListener('submit', function () {
+    btn.disabled       = true;
+    btnTxt.textContent = 'Uploading…';
+  });
+
+}());
+</script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Prediction History – GharMol{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-800 section-heading">
+      <i class="bi bi-clock-history me-2" style="color:#FF671F"></i>
+      Prediction History
+    </h2>
+    <a href="/predict" class="btn btn-india">
+      <i class="bi bi-plus-lg me-1"></i>New Prediction
+    </a>
+  </div>
+
+  {% if predictions %}
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 table-india">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Location</th>
+              <th>Area (sqft)</th>
+              <th>BHK</th>
+              <th>Baths</th>
+              <th>Furnishing</th>
+              <th>Type</th>
+              <th>Predicted Price (₹)</th>
+              <th>Date &amp; Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in predictions %}
+            <tr>
+              <td><span class="badge bg-secondary">{{ p.id }}</span></td>
+              <td><i class="bi bi-geo-alt-fill me-1" style="color:#FF671F"></i>{{ p.location }}</td>
+              <td>{{ "{:,.0f}".format(p.area_sqft) }}</td>
+              <td>{{ p.bedrooms }} BHK</td>
+              <td>{{ p.bathrooms }}</td>
+              <td>
+                {% if p.furnishing == 'Fully Furnished' %}
+                  <span class="badge bg-success">{{ p.furnishing }}</span>
+                {% elif p.furnishing == 'Semi-Furnished' %}
+                  <span class="badge bg-warning text-dark">{{ p.furnishing }}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ p.furnishing }}</span>
+                {% endif %}
+              </td>
+              <td>{{ p.property_type }}</td>
+              <td>
+                <strong style="color:#FF671F">₹ {{ format_inr(p.predicted_price) }}</strong>
+                {% set pp = p.predicted_price %}
+                {% if pp >= 10000000 %}
+                <div class="small text-muted">{{ "%.2f"|format(pp/10000000) }} Cr</div>
+                {% elif pp >= 100000 %}
+                <div class="small text-muted">{{ "%.2f"|format(pp/100000) }} L</div>
+                {% endif %}
+              </td>
+              <td><span class="small text-muted">{{ p.created_at }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card-footer text-muted small">
+      Showing {{ predictions|length }} most recent prediction(s) — all in ₹ INR
+    </div>
+  </div>
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-inbox" style="font-size:4rem;color:#dee2e6"></i>
+    <h4 class="mt-3 text-muted">No predictions yet</h4>
+    <p class="text-muted">Make your first prediction to see it here.</p>
+    <a href="/predict" class="btn btn-india mt-2">
+      <i class="bi bi-search me-1"></i>Predict Now
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

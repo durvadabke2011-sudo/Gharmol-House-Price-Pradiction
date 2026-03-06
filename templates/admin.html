@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+{% block title %}Admin – Manage Properties – GharMol{% endblock %}
+
+{% block extra_head %}
+<style>
+  .admin-hero {
+    background: linear-gradient(135deg, #046A38, #085e30);
+    padding: 2.2rem 0 1.6rem;
+    color: #fff;
+  }
+  .section-card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.08);
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  .section-header {
+    background: linear-gradient(135deg, #0A1931, #1a3a6b);
+    color: #fff;
+    padding: .8rem 1.2rem;
+    font-weight: 700;
+    font-size: .95rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .section-body { padding: 1.2rem 1.4rem; }
+  .train-btn {
+    background: linear-gradient(135deg, #FF671F, #e85d00);
+    border: none;
+    color: #fff;
+    padding: .7rem 2rem;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: opacity .2s;
+    width: 100%;
+  }
+  .train-btn:hover  { opacity: .88; }
+  .train-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .model-badge {
+    display: inline-block;
+    background: #046A38;
+    color: #fff;
+    border-radius: 20px;
+    padding: .25rem .8rem;
+    font-size: .75rem;
+    font-weight: 600;
+  }
+  .req-note {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 8px;
+    padding: .6rem 1rem;
+    font-size: .82rem;
+    color: #6d4c00;
+  }
+  .prop-table th {
+    background: #0A1931;
+    color: #fff;
+    font-size: .8rem;
+    white-space: nowrap;
+  }
+  .prop-table td { font-size: .82rem; vertical-align: middle; }
+
+  /* Model R2 score colours — NO Jinja in style= */
+  .r2-best  { font-size: 1.1rem; font-weight: 800; color: #046A38; }
+  .r2-other { font-size: 1.1rem; font-weight: 800; color: #555; }
+
+  /* Property type badge colours — NO Jinja in style= */
+  .badge-villa { background: #046A38; }
+  .badge-apt   { background: #0A1931; }
+  .badge-house { background: #FF671F; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-hero">
+  <div class="container">
+    <h2 class="fw-800 mb-1">
+      <i class="bi bi-shield-lock-fill me-2" style="color:#FF671F"></i>Admin Panel
+    </h2>
+    <p class="mb-0" style="color:rgba(255,255,255,.8)">
+      Add your real property data, then train the ML model for accurate predictions
+    </p>
+  </div>
+</div>
+
+<div class="container my-4">
+  <div class="row g-4">
+
+    <!-- ── Left Column ── -->
+    <div class="col-lg-5">
+
+      <!-- Add Property Form -->
+      <div class="section-card">
+        <div class="section-header">
+          <i class="bi bi-plus-circle-fill" style="color:#FF671F"></i>
+          Add Property to Database
+        </div>
+        <div class="section-body">
+          <p class="text-muted small mb-3">
+            Enter a real property with its actual price.
+            The more properties you add, the more accurate the model becomes.
+          </p>
+
+          <form method="POST" action="/admin/add">
+            <div class="row g-2">
+
+              <div class="col-6">
+                <label class="form-label fw-600 small">Location / Locality <span class="text-danger">*</span></label>
+                <input type="text" name="location" class="form-control form-control-sm"
+                       placeholder="e.g. Andheri West" required/>
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">City <span class="text-danger">*</span></label>
+                <input type="text" name="city" class="form-control form-control-sm"
+                       placeholder="e.g. Mumbai" required/>
+              </div>
+
+              <div class="col-6">
+                <label class="form-label fw-600 small">Property Type <span class="text-danger">*</span></label>
+                <select name="property_type" class="form-select form-select-sm" required>
+                  <option value="">Select</option>
+                  <option>Apartment</option>
+                  <option>Independent House</option>
+                  <option>Villa</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">Furnishing <span class="text-danger">*</span></label>
+                <select name="furnishing" class="form-select form-select-sm" required>
+                  <option value="">Select</option>
+                  <option>Fully Furnished</option>
+                  <option>Semi-Furnished</option>
+                  <option>Unfurnished</option>
+                </select>
+              </div>
+
+              <div class="col-4">
+                <label class="form-label fw-600 small">Area (sq ft) <span class="text-danger">*</span></label>
+                <input type="number" name="area_sqft" class="form-control form-control-sm"
+                       placeholder="1200" min="100" required/>
+              </div>
+              <div class="col-4">
+                <label class="form-label fw-600 small">Bedrooms <span class="text-danger">*</span></label>
+                <select name="bedrooms" class="form-select form-select-sm" required>
+                  <option value="">BHK</option>
+                  <option>1</option><option>2</option><option>3</option>
+                  <option>4</option><option>5</option><option>6</option>
+                </select>
+              </div>
+              <div class="col-4">
+                <label class="form-label fw-600 small">Bathrooms <span class="text-danger">*</span></label>
+                <select name="bathrooms" class="form-select form-select-sm" required>
+                  <option value="">Bath</option>
+                  <option>1</option><option>2</option><option>3</option>
+                  <option>4</option><option>5</option>
+                </select>
+              </div>
+
+              <div class="col-4">
+                <label class="form-label fw-600 small">Parking</label>
+                <select name="parking" class="form-select form-select-sm">
+                  <option value="0">None</option>
+                  <option value="1" selected>1 Spot</option>
+                  <option value="2">2 Spots</option>
+                  <option value="3">3 Spots</option>
+                </select>
+              </div>
+              <div class="col-4">
+                <label class="form-label fw-600 small">Floor</label>
+                <input type="number" name="floor_number" class="form-control form-control-sm"
+                       placeholder="0" min="0" max="50" value="0"/>
+              </div>
+              <div class="col-4">
+                <label class="form-label fw-600 small">Age (Years)</label>
+                <input type="number" name="age_years" class="form-control form-control-sm"
+                       placeholder="0" min="0" max="50" value="0"/>
+              </div>
+
+              <div class="col-6">
+                <label class="form-label fw-600 small">Facing</label>
+                <select name="facing" class="form-select form-select-sm">
+                  <option>East</option><option>West</option>
+                  <option>North</option><option>South</option>
+                  <option>North-East</option><option>North-West</option>
+                  <option>South-East</option><option>South-West</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-600 small">
+                  Actual Price (Rs INR) <span class="text-danger">*</span>
+                </label>
+                <input type="number" name="price_inr" id="priceInput"
+                       class="form-control form-control-sm"
+                       placeholder="7500000" min="100000" step="10000" required/>
+                <div id="pricePreview" class="form-text fw-600" style="color:#FF671F"></div>
+              </div>
+
+            </div>
+
+            <div class="d-grid mt-3">
+              <button type="submit" class="btn btn-india">
+                <i class="bi bi-plus-circle me-2"></i>Add Property to Database
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Train Model Card -->
+      <div class="section-card">
+        <div class="section-header">
+          <i class="bi bi-cpu-fill" style="color:#FF671F"></i>
+          Train ML Model
+        </div>
+        <div class="section-body">
+
+          {% if model_trained %}
+          <div class="alert alert-success py-2 mb-3">
+            <i class="bi bi-check-circle-fill me-1"></i>
+            Model is trained —
+            <span class="model-badge">{{ best_model }}</span>
+            {% if results %}
+            &nbsp;R² = <strong>{{ results[best_model].R2 }}</strong>
+            {% endif %}
+          </div>
+          {% else %}
+          <div class="alert alert-warning py-2 mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Model not trained yet. Add at least 10 properties first.
+          </div>
+          {% endif %}
+
+          <div class="req-note mb-3">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            <strong>Minimum 10 properties required.</strong>
+            You currently have <strong>{{ prop_count }}</strong>.
+            More real data = more accurate predictions.
+          </div>
+
+          {% if results %}
+          <div class="row g-2 mb-3 text-center">
+            {% for name, m in results.items() %}
+            <div class="col-4">
+              <div style="font-size:.7rem;color:#888;text-transform:uppercase">
+                {{ name.split()[0] }}
+              </div>
+              <div class="{% if name == best_model %}r2-best{% else %}r2-other{% endif %}">
+                {{ m.R2 }}
+              </div>
+              <div style="font-size:.65rem;color:#aaa">R² Score</div>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <form method="POST" action="/admin/train">
+            <button type="submit" class="train-btn"
+                    {% if prop_count < 10 %}disabled{% endif %}>
+              <i class="bi bi-cpu me-2"></i>
+              {% if model_trained %}Re-Train Model{% else %}Train Model Now{% endif %}
+              ({{ prop_count }} properties)
+            </button>
+          </form>
+
+          {% if prop_count < 10 %}
+          <p class="text-muted text-center small mt-2 mb-0">
+            Add {{ 10 - prop_count }} more
+            {% if (10 - prop_count) == 1 %}property{% else %}properties{% endif %}
+            to enable training
+          </p>
+          {% endif %}
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Right Column: Properties Table ── -->
+    <div class="col-lg-7">
+
+      <div class="section-card">
+        <div class="section-header">
+          <i class="bi bi-table" style="color:#FF671F"></i>
+          Properties in Database
+          <span class="badge ms-auto" style="background:#FF671F">{{ prop_count }}</span>
+        </div>
+        <div class="section-body p-0">
+
+          {% if properties %}
+          <div style="overflow-x:auto;max-height:600px;overflow-y:auto">
+            <table class="table table-sm table-hover mb-0 prop-table">
+              <thead style="position:sticky;top:0;z-index:1">
+                <tr>
+                  <th>#</th>
+                  <th>Location</th>
+                  <th>Type</th>
+                  <th>BHK</th>
+                  <th>Area</th>
+                  <th>Furnishing</th>
+                  <th>Price</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in properties %}
+                <tr>
+                  <td class="text-muted">{{ p.id }}</td>
+                  <td>
+                    <span class="fw-600">{{ p.location }}</span>
+                    <div class="text-muted" style="font-size:.7rem">{{ p.city }}</div>
+                  </td>
+                  <td>
+                    {% if p.property_type == 'Villa' %}
+                    <span class="badge badge-villa">{{ p.property_type }}</span>
+                    {% elif p.property_type == 'Apartment' %}
+                    <span class="badge badge-apt">{{ p.property_type }}</span>
+                    {% else %}
+                    <span class="badge badge-house">{{ p.property_type }}</span>
+                    {% endif %}
+                  </td>
+                  <td>{{ p.bedrooms }}B {{ p.bathrooms }}Ba</td>
+                  <td>{{ p.area_sqft | int }} sqft</td>
+                  <td style="font-size:.75rem">{{ p.furnishing }}</td>
+                  <td>
+                    <span class="fw-700" style="color:#FF671F;font-size:.82rem">
+                      Rs {{ format_inr(p.price_inr) }}
+                    </span>
+                  </td>
+                  <td>
+                    <form method="POST" action="/admin/delete/{{ p.id }}"
+                          onsubmit="return confirm('Delete this property?')">
+                      <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {% else %}
+          <div class="text-center text-muted py-5">
+            <i class="bi bi-database-x" style="font-size:3rem;color:#e0e0e0"></i>
+            <h6 class="mt-3 fw-700" style="color:#aaa">No properties yet</h6>
+            <p class="small">Add your first property using the form on the left.</p>
+          </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+      <!-- Database Info Card -->
+      <div class="section-card">
+        <div class="section-header">
+          <i class="bi bi-diagram-3-fill" style="color:#FF671F"></i>
+          Database Tables
+        </div>
+        <div class="section-body">
+          <div class="row g-3">
+
+            <div class="col-md-6">
+              <div style="background:#f4f6ff;border-radius:8px;padding:.8rem;border:1px solid #dde">
+                <div class="fw-700 mb-1" style="color:#06038D;font-size:.85rem">
+                  <i class="bi bi-table me-1"></i>properties
+                </div>
+                <div style="font-size:.74rem;font-family:monospace;color:#555;line-height:1.8">
+                  id, area_sqft, bedrooms, bathrooms,<br>
+                  location, city, parking, furnishing,<br>
+                  property_type, floor_number, age_years,<br>
+                  facing, <strong style="color:#FF671F">price_inr</strong>, added_at
+                </div>
+                <div class="mt-1 text-muted" style="font-size:.72rem">
+                  Used to <strong>train the ML model</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div style="background:#f0fff4;border-radius:8px;padding:.8rem;border:1px solid #a5d6a7">
+                <div class="fw-700 mb-1" style="color:#046A38;font-size:.85rem">
+                  <i class="bi bi-table me-1"></i>predictions
+                </div>
+                <div style="font-size:.74rem;font-family:monospace;color:#555;line-height:1.8">
+                  id, area_sqft, bedrooms, bathrooms,<br>
+                  location, city, parking, furnishing,<br>
+                  property_type, floor_number, age_years,<br>
+                  facing, society_name,<br>
+                  <strong style="color:#046A38">predicted_price</strong>, created_at
+                </div>
+                <div class="mt-1 text-muted" style="font-size:.72rem">
+                  Stores every <strong>prediction you make</strong>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <p class="small text-muted mt-2 mb-0">
+            <i class="bi bi-info-circle me-1"></i>
+            Database file: <code>database/gharmol.db</code> — open with
+            <a href="https://sqlitebrowser.org/" target="_blank">DB Browser for SQLite</a>
+            to view or bulk-insert data directly.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  "use strict";
+  var priceInput = document.getElementById('priceInput');
+  var preview    = document.getElementById('pricePreview');
+  if (priceInput && preview) {
+    priceInput.addEventListener('input', function () {
+      var v = parseFloat(this.value);
+      if (!v || v <= 0) { preview.textContent = ''; return; }
+      if (v >= 1e7)      { preview.textContent = 'Rs ' + (v / 1e7).toFixed(2) + ' Crore'; }
+      else if (v >= 1e5) { preview.textContent = 'Rs ' + (v / 1e5).toFixed(2) + ' Lakh';  }
+      else               { preview.textContent = 'Rs ' + v.toLocaleString('en-IN');         }
+    });
+  }
+}());
+</script>
+{% endblock %}

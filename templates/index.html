@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}GharMol – Home{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section style="background:linear-gradient(135deg,#0A1931 0%,#1a3a6b 60%,#0A1931 100%);
+                padding:5rem 0 4rem;color:#fff">
+  <div class="container text-center">
+    <div class="mb-3">
+      <span style="background:rgba(255,103,31,.15);color:#FF671F;
+                   border:1px solid rgba(255,103,31,.4);border-radius:30px;
+                   padding:.4rem 1.2rem;font-size:.9rem;font-weight:600">
+        🇮🇳 India's Smart Property Valuation Engine
+      </span>
+    </div>
+    <h1 class="display-4 fw-800 mb-3">
+      Know Your Home's <span style="color:#FF671F">True Value</span><br>in Seconds
+    </h1>
+    <p class="lead mb-4" style="color:rgba(255,255,255,.75);max-width:600px;margin:auto">
+      AI-powered house price prediction for Indian cities.<br>
+      All prices in <strong style="color:#FF671F">₹ INR</strong> with Lakh &amp; Crore breakdown.
+    </p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="/predict" class="btn btn-india btn-lg px-5">
+        <i class="bi bi-search me-2"></i>Predict Price
+      </a>
+      <a href="/emi" class="btn btn-outline-light btn-lg px-4">
+        <i class="bi bi-calculator me-2"></i>EMI Calculator
+      </a>
+    </div>
+    <!-- mini stats row -->
+    <div class="row justify-content-center mt-5 g-3">
+      <div class="col-auto">
+        <div style="background:rgba(255,255,255,.08);border-radius:10px;padding:.8rem 1.5rem">
+          <div style="font-size:1.5rem;font-weight:800;color:#FF671F">20+</div>
+          <div style="font-size:.8rem;color:rgba(255,255,255,.6)">Indian Cities</div>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div style="background:rgba(255,255,255,.08);border-radius:10px;padding:.8rem 1.5rem">
+          <div style="font-size:1.5rem;font-weight:800;color:#FF671F">3</div>
+          <div style="font-size:.8rem;color:rgba(255,255,255,.6)">ML Models</div>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div style="background:rgba(255,255,255,.08);border-radius:10px;padding:.8rem 1.5rem">
+          <div style="font-size:1.5rem;font-weight:800;color:#FF671F">{{ stats.total }}</div>
+          <div style="font-size:.8rem;color:rgba(255,255,255,.6)">Predictions Made</div>
+        </div>
+      </div>
+      <div class="col-auto">
+        <div style="background:rgba(255,255,255,.08);border-radius:10px;padding:.8rem 1.5rem">
+          <div style="font-size:1.5rem;font-weight:800;color:#FF671F">₹ INR</div>
+          <div style="font-size:.8rem;color:rgba(255,255,255,.6)">Always</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Stat Cards -->
+<div class="container my-5">
+  <div class="row g-4">
+    <div class="col-md-3 col-sm-6">
+      <div class="stat-card h-100">
+        <div class="icon mb-2">🏆</div>
+        <h6 class="text-muted mb-1">Best Model</h6>
+        <strong style="color:#0A1931">{{ best_model }}</strong>
+        <span class="badge-best ms-1">Best</span>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="stat-card h-100" style="border-left-color:#046A38">
+        <div class="icon mb-2">📊</div>
+        <h6 class="text-muted mb-1">Model Accuracy (R²)</h6>
+        <strong style="color:#046A38;font-size:1.4rem">
+          {{ "%.1f"|format(model_results[best_model]['R2']*100) }}%
+        </strong>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="stat-card h-100" style="border-left-color:#06038D">
+        <div class="icon mb-2">🔮</div>
+        <h6 class="text-muted mb-1">Predictions Made</h6>
+        <strong style="color:#06038D;font-size:1.4rem">{{ stats.total }}</strong>
+      </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+      <div class="stat-card h-100" style="border-left-color:#D4A017">
+        <div class="icon mb-2">💰</div>
+        <h6 class="text-muted mb-1">Avg Predicted Price</h6>
+        <strong style="color:#D4A017;font-size:1rem">
+          {% if stats.avg_price %}₹ {{ format_inr(stats.avg_price) }}{% else %}—{% endif %}
+        </strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model Comparison Table -->
+<div class="container mb-5">
+  <h4 class="section-heading mb-4"><i class="bi bi-bar-chart-fill me-2" style="color:#FF671F"></i>Model Performance</h4>
+  <div class="card">
+    <div class="card-body p-0">
+      <table class="table table-hover mb-0 table-india">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>R² Score</th>
+            <th>MAE (₹)</th>
+            <th>RMSE (₹)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for name, metrics in model_results.items() %}
+          <tr {% if name==best_model %}class="table-warning fw-bold"{% endif %}>
+            <td><i class="bi bi-robot me-1"></i>{{ name }}</td>
+            <td>{{ "%.4f"|format(metrics.R2) }}</td>
+            <td>₹ {{ format_inr(metrics.MAE) }}</td>
+            <td>₹ {{ format_inr(metrics.RMSE) }}</td>
+            <td>
+              {% if name==best_model %}
+                <span class="badge bg-success">✓ Selected</span>
+              {% else %}
+                <span class="badge bg-secondary">Trained</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<div class="container mb-5">
+  <h4 class="section-heading mb-4"><i class="bi bi-stars me-2" style="color:#FF671F"></i>Features</h4>
+  <div class="row g-4">
+    {% set feats = [
+      ('bi-geo-alt-fill','#FF671F','20+ Indian Cities','Metro cities from Mumbai to Hyderabad'),
+      ('bi-cpu-fill','#046A38','3 ML Models','Linear, Random Forest & Gradient Boosting'),
+      ('bi-currency-rupee','#06038D','₹ INR Always','Indian numbering: Lakh & Crore'),
+      ('bi-calculator-fill','#D4A017','EMI Calculator','Bank-standard EMI formula'),
+      ('bi-graph-up-arrow','#FF671F','Visual Dashboard','Heatmaps, charts & insights'),
+      ('bi-clock-history','#046A38','Prediction History','Every query saved to SQLite'),
+    ] %}
+    {% for icon,color,title,desc in feats %}
+    <div class="col-md-4 col-sm-6">
+      <div class="card h-100 p-3">
+        <div class="d-flex align-items-center mb-2">
+          <i class="bi {{ icon }} feat-icon me-2" data-color="{{ color }}"></i>
+          <strong>{{ title }}</strong>
+        </div>
+        <p class="text-muted mb-0 small">{{ desc }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="container mb-5 text-center">
+  <div class="card p-5" style="background:linear-gradient(135deg,#0A1931,#1a3a6b)">
+    <h3 style="color:#fff">Ready to find your home's value?</h3>
+    <p style="color:rgba(255,255,255,.7)">Enter details and get an instant ₹ INR estimate.</p>
+    <a href="/predict" class="btn btn-india btn-lg px-5">
+      <i class="bi bi-search me-2"></i>Predict Now – Free
+    </a>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  document.querySelectorAll('.feat-icon').forEach(function(el) {
+    el.style.fontSize = '1.5rem';
+    el.style.color = el.getAttribute('data-color');
+  });
+</script>
+{% endblock %}
